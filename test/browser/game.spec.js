@@ -1,5 +1,7 @@
+import { signIn, traveler } from './signin.js'
 import { test, expect } from '@playwright/test'
 
+const accounts = new WeakMap()
 async function enter(page) {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -7,6 +9,7 @@ async function enter(page) {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
   })
   await page.goto('/')
+  accounts.set(page, await signIn(page))
   await expect(page.locator('#hud')).toBeVisible()
   await expect(page.locator('#zone-name')).toHaveText('风铃草原')
   return errors
@@ -21,6 +24,7 @@ test('two browser sessions see one another, exchange chat and keep separate save
     await page.keyboard.press('c')
     await page.locator('#new-name').fill('旅人甲')
     await page.locator('#rename button').click()
+    accounts.get(page).name = '旅人甲'
     await expect(page.locator('#name')).toHaveText('旅人甲')
     await friend.keyboard.press('o')
     await expect(friend.locator('#panel-body')).toContainText('旅人甲')
@@ -39,6 +43,7 @@ test('two browser sessions see one another, exchange chat and keep separate save
     await page.locator('[data-buy="potion"]').click()
     await expect(page.locator('[data-skill="potion"] small')).toHaveText('15')
     await page.reload()
+    await signIn(page, accounts.get(page), false)
     await expect(page.locator('#hud')).toBeVisible()
     await expect(page.locator('#name')).toHaveText('旅人甲')
     await expect(page.locator('#level')).toHaveText('Lv. 2')
@@ -83,6 +88,7 @@ test('mobile touch controls, travel and settings work in both orientations', asy
     await page.locator('.close').tap()
     await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false')
     await page.reload()
+    await signIn(page, accounts.get(page), false)
     await expect(page.locator('#zone-name')).toHaveText('琥珀林道')
     await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false')
     expect(errors).toEqual([])
@@ -161,6 +167,7 @@ test('two couriers finish all five chapters together using only the public contr
           await capture('ending')
           await both(p => p.keyboard.press('Escape'))
           await page.reload()
+          await signIn(page, accounts.get(page), false)
           await expect(page.locator('#hud')).toBeVisible()
           await expect(page.locator('#advance')).toContainText('阅读结局')
           await page.keyboard.press('e')
@@ -172,4 +179,33 @@ test('two couriers finish all five chapters together using only the public contr
     }
     expect(errors.flat()).toEqual([])
   } finally { await friend.close() }
+})
+
+test('one password-protected character follows the player between separate devices', async ({ page, browser }) => {
+  const other = await browser.newPage()
+  const account = { ...traveler(), job: 1, look: 1 }
+  try {
+    await page.goto('/')
+    await expect(page.locator('#hud')).toBeHidden()
+    await signIn(page, account)
+    await expect(page.locator('#job')).toHaveText('射手')
+    await page.keyboard.press('k')
+    await expect(page.locator('#level')).toHaveText('Lv. 2')
+    await other.goto('/')
+    await other.locator('#login-name').fill(account.name)
+    await other.locator('#password').fill('incorrect-test-password')
+    await other.locator('#enter-world').click()
+    await expect(other.locator('#entry-error')).toContainText('角色名或密码')
+    await expect(other.locator('#hud')).toBeHidden()
+    await expect(page.locator('#hud')).toBeVisible()
+    await signIn(other, account, false)
+    await expect(other.locator('#job')).toHaveText('射手')
+    await expect(other.locator('#level')).toHaveText('Lv. 2')
+    await expect(other.locator('#online')).toHaveText('1 人在线')
+    await expect(page.locator('#entry-error')).toContainText('另一台设备')
+    await other.keyboard.press('c')
+    await other.locator('[data-action=logout]').click()
+    await expect(other.locator('#entry')).toBeVisible()
+    await expect(other.locator('#password')).toHaveValue('')
+  } finally { await other.close() }
 })

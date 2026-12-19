@@ -1,5 +1,6 @@
 import { GROUND } from './content.js'
 import { sprite } from './art.js'
+import { jobs } from './jobs.js'
 import { box, ellipse, glow, label, sparkle, TAU } from './drawing.js'
 
 function burst(c, t, radius, color, count = 10) {
@@ -25,6 +26,39 @@ function slash(c, t, heavy) {
     c.arc(0, 0, outer, -2.4 * span, 0.22)
     c.quadraticCurveTo(outer * 0.54, -outer * 0.86, outer * Math.cos(-2.4 * span), outer * Math.sin(-2.4 * span))
     c.fill()
+  }
+}
+
+function shot(c, t, job) {
+  const { color, reach } = jobs[job]
+  c.translate(24 + (reach - 24) * Math.min(1, t * 1.25), -51)
+  glow(c, 0, 0, 37, color + 'c4')
+  if (job === 3) {
+    c.rotate(t * 19)
+    sparkle(c, 0, 0, 20, color)
+    c.rotate(Math.PI / 4)
+    sparkle(c, 0, 0, 18, '#fffcf1')
+    return
+  }
+  c.fillStyle = color
+  c.beginPath()
+  c.moveTo(-95, 0)
+  c.lineTo(-4, -5)
+  c.lineTo(0, 5)
+  c.fill()
+  if (job === 1) {
+    c.fillStyle = '#f9ffdf'
+    c.fillRect(-76, -1, 76, 2)
+    c.beginPath()
+    c.moveTo(12, 0)
+    c.lineTo(-7, 7)
+    c.lineTo(-1, 0)
+    c.lineTo(-7, -7)
+    c.fill()
+  } else {
+    ellipse(c, 0, 0, 12, 12, color)
+    ellipse(c, 0, 0, 8, 8, '#fffaeb')
+    if (job === 2) for (let i = 0; i < 4; i++) sparkle(c, -18 * i, Math.sin(i * 44 + 20 * t) * 12, 6, 'white')
   }
 }
 
@@ -91,7 +125,8 @@ function effect(c, e, t) {
     if (!e.ally) label(c, '升级！ Lv.' + e.level, 0, -77 - t * 34, 23, '#ffed71', '#6a361b', 900)
   } else if (e.type === 'act') {
     c.scale(e.dir || 1, 1)
-    if (e.key === 'slash') slash(c, Math.max(0, (t - 0.12) / 0.88), e.combo === 3)
+    if (e.key === 'slash' && e.job) shot(c, t, e.job)
+    else if (e.key === 'slash') slash(c, Math.max(0, (t - 0.12) / 0.88), e.combo === 3)
     else if (e.key === 'gale') gale(c, t)
     else if (e.key === 'meteor') meteor(c, t)
     else if (e.key === 'dash') {
@@ -191,7 +226,8 @@ export class Effects {
     } else {
       life = { slash: 0.29, dash: 0.24, gale: 0.51, meteor: 0.76, jump: 0.3 }[event.key] || 0.65
     }
-    this.active.push({ ...event, x, y, life, height, lane, ally, start: performance.now() })
+    const job = event.type === 'act' ? frame.players.find(p => p.id === event.id)?.job : 0
+    this.active.push({ ...event, x, y, life, height, lane, ally, job, start: performance.now() })
     if (this.active.length > 140) this.active.shift()
   }
 

@@ -47,23 +47,27 @@ export function createGateway(world) {
     if (req.url !== '/gateway' || (origin && origin !== 'http://' + host && origin !== 'https://' + host)) {
       return socket.destroy()
     }
-    sockets.handleUpgrade(req, socket, head, ws => sockets.emit('connection', ws))
+    sockets.handleUpgrade(req, socket, head, ws => sockets.emit('connection', ws, req))
   })
 
-  sockets.on('connection', ws => {
+  sockets.on('connection', (ws, req) => {
+    const address = process.env.NODE_ENV === 'production' && req.socket.remoteAddress === '127.0.0.1' ?
+      req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
+    let signingIn = false
     let peer
     let budget = 120
     let last = performance.now()
     const timeout = setTimeout(() => ws.close(1008, 'hello required'), 8000)
     const send = data => {
       if (ws.readyState !== WebSocket.OPEN) return
+      if (data.type === 'frame' && ws.bufferedAmount > 64 * 1024) return
       if (ws.bufferedAmount > 512 * 1024) return ws.terminate()
       ws.send(JSON.stringify(data))
     }
     ws.alive = true
     ws.on('error', () => ws.terminate())
     ws.on('pong', () => { ws.alive = true })
-    ws.on('message', (bytes, binary) => {
+    ws.on('message', async (bytes, binary) => {
       if (binary || ws.readyState !== WebSocket.OPEN) return
       const now = performance.now()
       budget = Math.min(120, budget + (now - last) * 0.06) - 1
@@ -73,9 +77,21 @@ export function createGateway(world) {
       try { msg = JSON.parse(bytes.toString()) } catch { return }
       if (!msg || typeof msg.type !== 'string') return
       if (!peer) {
-        if (msg.type !== 'hello') return
-        clearTimeout(timeout)
-        peer = world.join(msg, send, () => ws.close(4001, 'resumed elsewhere'))
+        if (msg.type !== 'hello' || signingIn) return
+        signingIn = true
+        try {
+          const save = await world.authenticate(msg, address)
+          if (ws.readyState !== WebSocket.OPEN) return
+          if (save.error) {
+            send({ type: 'denied', text: save.error })
+            return ws.close(4003, 'login required')
+          }
+          clearTimeout(timeout)
+          peer = world.join(save, send, (code = 4001) => ws.close(code, 'session ended'))
+        } catch {
+          send({ type: 'denied', text: '登录服务暂时不可用，请稍后再试。' })
+          ws.close(1011, 'unable to sign in')
+        }
       } else if (msg.type === 'ping') {
         send({ type: 'pong', t: Number(msg.t) || 0 })
       } else {

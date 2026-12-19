@@ -68,6 +68,7 @@ export class Area {
 
   hurt(p, damage) {
     if (p.invulnerable > this.now || p.dead) return
+    damage = Math.max(1, Math.round(damage * 100 / (100 + p.stats.armor)))
     p.hp = Math.max(0, p.hp - damage)
     p.invulnerable = this.now + 1.15
     p.lastHurt = this.now
@@ -126,12 +127,13 @@ export class Area {
     p.ready[key] = this.now + skill.cd
     this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: p.combo, auto: quiet })
     if (!skill.reach) return
-    const crit = key === 'slash' && p.combo === 3
+    const crit = key === 'slash' && (p.combo === 3 || Math.random() * 100 < p.stats.crit)
+    const reach = key === 'slash' ? p.stats.reach : skill.reach
     const halfWidth = this.isBoss ? 92 : 24
     for (const mob of this.mobs) {
       if (!mob.hp) continue
       const dx = (mob.x - p.x) * p.dir
-      if (Math.abs(dx) > skill.reach + halfWidth || (key !== 'meteor' && dx < -halfWidth)) continue
+      if (Math.abs(dx) > reach + halfWidth || (key !== 'meteor' && dx < -halfWidth)) continue
       if (Math.abs(mob.y - p.y) > skill.height + (this.isBoss ? 180 : 0)) continue
       this.hit(p, mob, Math.round(p.stats.attack * skill.factor * (crit ? 2 : 1)), crit)
     }
@@ -205,7 +207,7 @@ export class Area {
     return {
       zone: this.zone,
       players: [...this.players].map(p => ({
-        id: p.id, name: p.profile.name, level: p.profile.level, look: p.profile.look ?? 0,
+        id: p.id, name: p.profile.name, level: p.profile.level, job: p.profile.job ?? 0, look: p.profile.look ?? 0,
         x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, hp: Math.ceil(p.hp), maxHp: p.stats.health,
         mp: Math.floor(p.mp), moving: p.moving, air: p.floor === null, ladder: !!p.ladder,
         action: p.action, combo: p.combo, dash: p.dash > 0, dead: p.dead,

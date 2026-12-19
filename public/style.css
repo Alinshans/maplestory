@@ -130,6 +130,7 @@ em { display: inline-block; height: .8em; width: 1px; background-color: #f0dec57
   background: url(/art/hero.webp) 5% .15% / 442%, radial-gradient(ellipse at bottom, #ffd591, #f69255);
   box-shadow: inset 0 .2rem .4rem #19112677;
 }
+.alt-look .portrait i { background-image: url(/art/ranger.webp), radial-gradient(ellipse at bottom,#8bead0,#1581a0); }
 .portrait b {
   position: absolute; bottom: -.34rem; min-width: 4.1rem; padding: .12rem .45rem;
   font: 900 .91rem/1.1 system-ui,sans-serif; border-radius: .5rem;

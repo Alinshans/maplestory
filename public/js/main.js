@@ -1,3 +1,4 @@
+import { Entry } from './entry.js'
 import { load } from './art.js'
 import { stages } from './content.js'
 import { Renderer } from './renderer.js'
@@ -27,16 +28,13 @@ class Game {
     this.renderer = new Renderer($('#scene'), $('#minimap'), this)
     this.controls = new Controls(this)
     this.options()
-    this.tab = session('tab') || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
-    session('tab', this.tab)
-    this.guest = !!session('guest')
-    this.token = session('guest') || local('token')
+    this.entry = new Entry(this, local('name'), session('guest') || local('token'))
+    if (session('message')) { this.entry.error(session('message')); session('message', null) }
     this.online = []
     this.lastZone = -1
     this.retries = 0
-    this.assets = Promise.all(['meadow', 'creatures', 'terrain', 'hero', 'icons', 'cottage', 'scenery'].map(load))
+    this.assets = Promise.all(['meadow', 'creatures', 'terrain', 'hero', 'ranger', 'icons', 'cottage', 'scenery'].map(load))
       .catch(() => false)
-    this.connect()
     const revision = document.body.dataset.revision
     if (revision) {
       const check = async () => {
@@ -62,22 +60,43 @@ class Game {
     this.socket.send(JSON.stringify(msg))
   }
 
-  connect() {
+  connect(credentials) {
     const url = new URL('/gateway', location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     const ws = new WebSocket(url)
     this.socket = ws
-    ws.onopen = () => this.send('hello', { token: this.token, tab: this.tab, protocol: 2 })
-    ws.onmessage = event => this.receive(JSON.parse(event.data))
+    ws.onopen = () => {
+      this.send('hello', { ...credentials, protocol: 3 })
+      credentials = null
+    }
+    ws.onmessage = event => {
+      if (ws === this.socket) this.receive(JSON.parse(event.data))
+    }
     ws.onclose = e => {
       if (ws !== this.socket) return
       this.ready = false
       this.controls.stop()
+      if (e.code === 4001) return this.signOut('此角色已在另一台设备登录。')
+      if (e.code === 4002) return location.reload()
+      if (!this.token) return this.entry.error('无法连接到世界，请重试。')
       $('#curtain').classList.add('disconnect')
-      if (e.code === 4001) return this.error('角色已在另一个页面登录。')
       this.error('与童年世界断开，正在重新连接…')
-      setTimeout(() => this.connect(), Math.min(6000, 650 * 1.6 ** this.retries++))
+      setTimeout(() => this.connect({ mode: 'resume', name: this.profile.name, token: this.token }),
+        Math.min(6000, 650 * 1.6 ** this.retries++))
     }
+  }
+
+  signOut(message) {
+    const wasPlaying = !!this.token
+    this.ready = false
+    this.socket = null
+    this.token = null
+    if (wasPlaying) {
+      // Drop all local game state when another device takes over.
+      session('message', message)
+      return location.reload()
+    }
+    this.entry.error(message)
   }
 
   error(text) {
@@ -97,14 +116,17 @@ class Game {
     const ws = this.socket
     this.id = data.id
     this.token = data.token
-    if (data.guest || this.guest) {
-      session('guest', data.token)
-      this.guest = true
-    } else local('token', data.token)
+    local('name', data.profile.name)
+    if (this.entry.legacy && this.entry.register && $('#inherit').checked) {
+      local('token', null)
+      session('guest', null)
+    }
+    $('#password').value = ''
+    $('#entry').hidden = true
+    $('#curtain').hidden = false
     this.profile = data.profile
     this.ui.profile(this.profile)
     this.ui.log('系统', this.retries ? '已重新连接到童年世界。' : '欢迎来到「童年」世界！')
-    if (this.guest) this.ui.log('系统', '本页使用独立的临时角色。')
     this.lastZone = this.profile.zone
     this.retries = 0
     this.latency = null
@@ -119,12 +141,14 @@ class Game {
       this.renderer.resize()
       $('#curtain').hidden = true
       $('#retry').hidden = true
-      for (const name of ['run', 'jump', 'strike', 'stone', 'conductor', 'mage', ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})
+      for (const name of ['run', 'jump', 'strike', 'ranger-run', 'ranger-jump', 'ranger-strike', 'stone', 'conductor', 'mage',
+        ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})
     } catch { this.error('地图加载失败，请刷新重试。') }
   }
 
   receive(data) {
     switch (data.type) {
+      case 'denied': this.signOut(data.text); break
       case 'welcome': this.welcome(data); break
       case 'roster':
         this.online = data.online
@@ -144,7 +168,7 @@ class Game {
         }
         if (['quest','bag','map'].includes(this.panels.name)) this.panels.render()
         break
-      case 'renamed': this.panels.close(); this.ui.toast('名字已更新为 ' + data.name); break
+      case 'renamed': local('name', data.name); this.panels.close(); this.ui.toast('名字已更新为 ' + data.name); break
       case 'frame': this.renderer.frame(data); break
       case 'reward': this.ui.reward(data); break
       case 'chat':

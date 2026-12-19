@@ -4,8 +4,9 @@ import { control, destination, motionState } from '../public/js/movement.js'
 import { Saves } from './saves.js'
 import { Area } from './area.js'
 import { createProfile, equip } from './progression.js'
+import { jobs } from '../public/js/jobs.js'
+import { validName } from './accounts.js'
 
-const names = ['小风铃', '晴空', '夏橙', '星野', '小栗子', '风筝', '阿桃', '雨点', '半夏', '小满月', '阿枫', '椰子糖']
 const clean = s => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim() : ''
 
 export class World {
@@ -20,41 +21,27 @@ export class World {
 
   get size() { return this.peers.size }
 
-  availableName(base, except) {
-    const used = new Set([...this.peers.values()].filter(p => p !== except).map(p => p.profile.name))
-    if (base) return !used.has(base)
-    const name = names.find(name => !used.has(name))
-    if (name) return name
-    let i = 1
-    while (used.has('旅人' + i)) i++
-    return '旅人' + i
+  async authenticate(msg, address) {
+    if (msg.protocol !== 3) return { error: '游戏已更新，请刷新后登录。' }
+    if (msg.mode === 'register' && (!Number.isInteger(msg.job) || !jobs[msg.job])) return { error: '请选择职业。' }
+    return this.saves.accounts.open(msg, address, (name, legacy) => {
+      const profile = legacy ?? createProfile(name)
+      Object.assign(profile, { name, job: msg.job, look: msg.look === 1 ? 1 : 0 })
+      return profile
+    })
   }
 
-  join(msg, send, replace) {
-    const fresh = () => createProfile(this.availableName())
-    let save = this.saves.open(msg.token, fresh)
+  join(save, send, replace) {
     const other = this.peers.get(save.key)
-    const tab = typeof msg.tab === 'string' ? msg.tab.slice(0, 48) : ''
-    let guest = false
     if (other) {
-      if (tab && other.tab === tab) {
-        this.leave(other)
-        other.replace()
-      } else {
-        // A second open tab gets an independent, tab-scoped character.
-        save = this.saves.open(null, fresh)
-        guest = true
-      }
+      this.leave(other)
+      other.replace()
     }
     const profile = save.profile
-    if (!this.availableName(profile.name)) {
-      profile.name = this.availableName()
-      this.saves.touch()
-    }
     const attributes = stats(profile)
     const p = {
-      id: randomUUID().slice(0, 10), key: save.key, profile, stats: attributes, send, replace, tab,
-      predicted: msg.protocol === 2, seq: 0, ackTick: this.ticks,
+      id: randomUUID().slice(0, 10), key: save.key, profile, stats: attributes, send, replace,
+      seq: 0, ackTick: this.ticks,
       hp: attributes.health, mp: attributes.mana, dead: 0, lastInput: this.time, lastHurt: -10,
       lastAttack: -10, lastChat: -10, lastNotice: -10, combo: 0, comboUntil: 0, ready: {},
       notice: text => {
@@ -65,7 +52,7 @@ export class World {
     }
     this.peers.set(p.key, p)
     this.areas[profile.zone].enter(p)
-    send({ type: 'welcome', id: p.id, token: save.token, guest, world: WORLD, gateway: WORLD, profile })
+    send({ type: 'welcome', id: p.id, token: save.token, world: WORLD, gateway: WORLD, profile })
     this.roster()
     this.frame(p)
     return p
@@ -114,7 +101,7 @@ export class World {
     const q = p.profile
     // Acknowledge the last input edge, even if a cooldown or a platform
     // prevents the predicted action. Heartbeats never move this anchor.
-    if (p.predicted && Number.isSafeInteger(message.seq) && message.seq > p.seq) {
+    if (Number.isSafeInteger(message.seq) && message.seq > p.seq) {
       p.seq = message.seq
       p.ackTick = this.ticks
     }
@@ -144,13 +131,18 @@ export class World {
       }
       case 'rename': {
         const name = clean(message.name)
-        if (!/^[\p{L}\p{N}_]{1,10}$/u.test(name)) return p.notice('请使用 1–10 个汉字、字母、数字或下划线。')
-        if (!this.availableName(name, p)) return p.notice('这个名字已有冒险家使用了。')
-        q.name = name
+        if (!validName(name)) return p.notice('请使用 1–10 个汉字、字母、数字或下划线。')
+        if (!this.saves.accounts.rename(p.key, name)) return p.notice('这个名字已有冒险家使用了。')
         this.changed(p, true)
         p.send({ type: 'renamed', name })
         break
       }
+      case 'logout':
+        this.saves.accounts.logout(p.key)
+        this.saves.flush()
+        this.leave(p)
+        p.replace(4002)
+        break
       case 'equip':
         if (equip(p, message.id)) this.changed(p)
         break
@@ -173,7 +165,7 @@ export class World {
   }
 
   frame(p, snapshot = p.area.snapshot()) {
-    const motion = p.predicted ? { ...motionState(p), seq: p.seq, elapsed: this.ticks - p.ackTick } : undefined
+    const motion = { ...motionState(p), seq: p.seq, elapsed: this.ticks - p.ackTick }
     p.send({ type: 'frame', at: this.time, ...snapshot, ready: p.ready, motion })
   }
 

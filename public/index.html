@@ -10,6 +10,7 @@
   <link rel="preload" as="image" href="/art/meadow.webp">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/panels.css">
+  <link rel="stylesheet" href="/entry.css">
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -89,7 +90,48 @@
         <div id="panel-body"></div>
       </section>
     </div>
-    <div id="curtain">
+    <section id="entry" aria-label="登录童年世界">
+      <div class="entry-sky" aria-hidden="true">
+        <i class="hills"></i><i class="home"></i><i class="grass"></i>
+        <i class="adventurer"></i><i class="companion-art"></i><i class="sprout"></i>
+      </div>
+      <div class="entry-logo">
+        <div class="entry-star"><span></span> ✦ <span></span></div>
+        <h1>冒险岛</h1>
+        <p>MapleStory</p>
+      </div>
+      <div class="entry-card surface">
+        <div class="entry-world"><img src="/favicon.svg" alt=""><div><strong>童年</strong><small>世界</small></div><span id="world-count"></span></div>
+        <div class="entry-tabs">
+          <button type="button" data-entry="login" aria-pressed="true">登录</button>
+          <button type="button" data-entry="register" aria-pressed="false">创建角色</button>
+        </div>
+        <form id="login-form" autocomplete="on">
+          <label for="login-name">角色名</label>
+          <input id="login-name" autocomplete="username" required maxlength="20" placeholder="1–10 个汉字、字母、数字或下划线" spellcheck="false">
+          <label for="password">密码</label>
+          <div class="password-field">
+            <input id="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="请输入密码">
+            <button id="show-password" type="button" aria-pressed="false">显示</button>
+          </div>
+          <div id="creation" hidden>
+            <div class="job-head"><strong>选择职业</strong><span id="job-role"></span></div>
+            <div id="job-list"></div>
+            <p id="job-info"></p>
+            <div id="looks" class="row"><span>角色外观</span>
+              <button type="button" data-look="0" aria-label="红围巾" aria-pressed="true"><i></i>红围巾</button>
+              <button type="button" data-look="1" aria-label="星发夹" aria-pressed="false"><i></i>星发夹</button>
+            </div>
+            <label class="inherit" hidden><input id="inherit" type="checkbox" checked> 继承本浏览器的旧角色进度和装备</label>
+          </div>
+          <p role="alert" id="entry-error" hidden></p>
+          <button type="submit" class="gold" id="enter-world">进入世界</button>
+          <p id="entry-note">用角色名和密码在不同设备上继续冒险</p>
+        </form>
+      </div>
+      <small class="entry-footer">非官方原创版</small>
+    </section>
+    <div id="curtain" hidden>
       <div class="loading"><img src="/favicon.svg" alt=""><h1>冒险岛</h1><p>童年世界 · 正在连接</p><button id="retry" class="gold" hidden>重新连接</button><small>非官方原创版</small></div>
     </div>
   </main>

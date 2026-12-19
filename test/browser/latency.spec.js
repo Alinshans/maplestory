@@ -1,9 +1,11 @@
+import { signIn } from './signin.js'
 import { test, expect } from '@playwright/test'
 
 // Exercise the normal WebSocket, controls and renderer. Delay the two ends
 // of the wire in the browser only. Keep message order, including bursts.
 async function instrument(page) {
   await page.goto('/')
+  await signIn(page)
   await expect(page.locator('#hud')).toBeVisible()
   await page.evaluate(async () => {
     const { Renderer } = await import('/js/renderer.js')

@@ -1,3 +1,5 @@
+import { jobOf } from './jobs.js'
+
 // Shared presentation and simulation constants. All times are seconds.
 // Coordinates use a player's feet, positive y points down the screen.
 export const WORLD = '童年'
@@ -87,10 +89,19 @@ export const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
 
 export function stats(profile) {
   const { level, equipped } = profile
+  const job = jobOf(profile)
   const result = { health: 104 + 12 * level, mana: 76 + 4 * level, attack: 10 + 3 * level, speed: 270 }
   for (const id of equipped) {
     for (const key of ['health', 'attack', 'speed']) result[key] += items[id][key]
   }
+  result.health = Math.round(result.health * job.hp)
+  result.mana = Math.round(result.mana * job.mp)
+  result.attack = Math.round(result.attack * job.atk)
+  result.speed += job.speed
+  result.reach = job.reach
+  result.crit = job.crit
+  result.armor = job.armor + Math.floor(level / 4)
+  for (const key of ['str', 'dex', 'int', 'luk']) result[key] = 4 + (job.main === key ? 4 : 1) * level
   return result
 }
 

@@ -1,5 +1,6 @@
 import { BOSS, MAX_LEVEL, items, qualityColors, questStatus, skills, stages, stats, xpToLevel } from './content.js'
 import { icon } from './art.js'
+import { jobOf } from './jobs.js'
 
 export const $ = selector => document.querySelector(selector)
 export const $$ = selector => [...document.querySelectorAll(selector)]
@@ -180,7 +181,8 @@ export class HUD {
     put($('#coins'), q.coins.toLocaleString())
     put($('#level'), 'Lv. ' + q.level)
     put($('#name'), q.name)
-    put($('#job'), q.cleared > BOSS ? '晨曦剑士' : q.level >= 10 ? '疾风剑士' : '见习剑士')
+    put($('#job'), jobOf(q).name)
+    document.body.classList.toggle('alt-look', !!q.look)
     const maxed = q.level === MAX_LEVEL
     const xp = xpToLevel(q.level)
     const pct = maxed ? 100 : q.exp / xp * 100

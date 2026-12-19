@@ -93,7 +93,7 @@ export function motionState(p) {
   return {
     x: p.x, y: p.y, vy: p.vy, dir: p.dir, floor: p.floor, jumps: p.jumps, ladder: p.ladder,
     dash: p.dash, grace: Math.max(0, p.grace), drop: p.drop, moving: p.moving,
-    input: p.input, goal: p.goal, stats: { speed: p.stats.speed },
+    input: p.input, goal: p.goal, stats: { speed: p.stats.speed, reach: p.stats.reach },
   }
 }
 
@@ -103,7 +103,7 @@ export function approach(p, mobs, boss) {
   const enemy = mobs[goal.target]
   if (enemy && !enemy.hp) { p.goal = null; return 0 }
   const dx = (enemy ? enemy.x : goal.x) - p.x
-  if (Math.abs(dx) > (enemy ? 115 : 4)) return Math.sign(dx)
+  if (Math.abs(dx) > (enemy ? Math.max(115, (p.stats.reach ?? 180) - 65) : 4)) return Math.sign(dx)
   if (!enemy) { p.goal = null; return 0 }
   if (dx) p.dir = Math.sign(dx)
   if (Math.abs(p.y - enemy.y) > 80 && !boss) {

@@ -46,6 +46,8 @@
 .gear.equipped strong, .companion strong { color: var(--mint); }
 .identity { justify-content: start; margin: .95rem 0 1.45rem; gap: 1.25rem; }
 .identity p { margin-top: .16rem; }
+.details { display: grid; grid-template-columns: repeat(4, 1fr); gap: .61rem; padding: .86rem .4rem .1rem; color: #d6dfee; font-size: .88rem; }
+.details span:last-child { grid-column: span 2; }
 #rename { margin-top: 1.4rem; }
 #rename input { flex: 1; background: #10182b; border: 1px solid #c3aa7a94; border-radius: .4rem; font-size: max(16px,1rem); padding: .61rem; user-select: text; min-width: 0; }
 #rename .row { margin-top: .51rem; }

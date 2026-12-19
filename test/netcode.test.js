@@ -1,3 +1,4 @@
+import { createProfile } from '../server/progression.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { World } from '../server/world.js'
@@ -25,7 +26,7 @@ function simulate({ until, edges, delay, hz = 120, skip = () => false }) {
     const due = Math.max(i + Math.round(latency * hz / 1000), pipe.at(-1)?.due ?? 0)
     pipe.push({ payload, due })
   }
-  peer = world.join({ protocol: 2 }, data => {
+  peer = world.join({ key: 'runner', profile: createProfile('晨星') }, data => {
     if (data.type !== 'frame' || skip(data.at)) return
     if (!i) deliver(data)
     else queue(down, structuredClone(data), delay(i, 'down'))

@@ -1,5 +1,6 @@
 import { $, $$ } from './hud.js'
 import { icon } from './art.js'
+import { jobOf } from './jobs.js'
 import { BOSS, stages, items, grades, qualityColors, slotNames, skills, stats, questStatus } from './content.js'
 
 const titles = {
@@ -60,10 +61,15 @@ function bag(q) {
 }
 
 function profile(q) {
+  const s = stats(q)
+  const detail = [['力量', s.str], ['敏捷', s.dex], ['智力', s.int], ['幸运', s.luk],
+    ['防御', s.armor], ['暴击', s.crit + '%'], ['攻击范围', s.reach]]
   return '<div class="row identity"><span class="portrait"><i></i><b>Lv. ' + q.level + '</b></span><div><h2>' +
-    q.name + '</h2><p class="muted">童年世界 · ' + stages[q.zone].name + '</p></div></div>' + attributes(q) +
+    q.name + '</h2><p class="muted">' + jobOf(q).name + ' · 童年世界 · ' + stages[q.zone].name + '</p></div></div>' + attributes(q) +
+    '<div class="details">' + detail.map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join('') + '</div>' +
     '<form id="rename"><label for="new-name">冒险家名字</label><div class="row"><input id="new-name" maxlength="10" autocomplete="off" value="' +
-    q.name + '"><button class="gold">保存</button></div></form><p class="muted">进度自动保存在服务器，本浏览器用来识别角色。请保留网站数据。</p>'
+    q.name + '"><button class="gold">保存</button></div></form><p class="muted">改名后请用新名字登录。进度自动保存在童年世界。</p>' +
+    '<div class="actions"><button class="soft" data-action="logout">退出登录</button></div>'
 }
 
 function settings(s) {
@@ -110,6 +116,7 @@ export class Panels {
       else if (zone !== undefined) this.travel(Number(zone))
       else if (action === 'continue') this.proceed()
       else if (action === 'revive') game.send('revive')
+      else if (action === 'logout') game.send('logout')
       else if (item !== undefined) game.send('equip', { id: Number(item) })
       else if (buy) game.send('buy', { item: buy })
     })

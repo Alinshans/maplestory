@@ -2,7 +2,10 @@ export const art = {}
 // Sprite rectangles stay in the original artboard coordinates. A client
 // with a previously cached, higher-density WebP can use the same layout.
 const boardWidths = { hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
-Object.assign(boardWidths, { conductor: 1254, run: 1774, strike: 1774, jump: 1774 })
+Object.assign(boardWidths, {
+  conductor: 1254, run: 1774, strike: 1774, jump: 1774, ranger: 1254,
+  'ranger-run': 1774, 'ranger-strike': 1774, 'ranger-jump': 1774,
+})
 const frames = {
   // Source x, y, width, height in original sheets, trimmed to the feet.
   hero: [
@@ -23,6 +26,23 @@ const frames = {
     [43,464,347,347], [495,466,335,372], [944,491,328,350], [1372,534,344,314],
   ],
   conductor: [[0,0,1254,1254]],
+  ranger: [
+    [5,10,374,379], [423,10,374,379], [837,0,387,343],
+    [5,430,370,372], [423,430,370,371], [841,430,389,372],
+    [11,844,352,370], [418,850,398,364], [838,871,402,350],
+  ],
+  'ranger-run': [
+    [48,19,370,388], [492,27,369,380], [932,27,373,380], [1375,23,373,353],
+    [45,467,373,366], [488,470,373,384], [932,470,373,384], [1377,470,371,359],
+  ],
+  'ranger-strike': [
+    [46,33,314,371], [499,33,320,369], [943,29,324,375], [1389,57,376,348],
+    [56,488,342,363], [498,515,360,340], [939,488,361,363], [1374,470,377,384],
+  ],
+  'ranger-jump': [
+    [51,58,316,368], [497,40,328,369], [939,22,340,341], [1379,6,349,308],
+    [35,458,360,359], [489,463,347,390], [932,487,345,367], [1377,515,336,341],
+  ],
   creatures: [
     [41, 22, 334, 369], [434, 78, 349, 314], [844, 4, 373, 375],
     [0, 427, 402, 341], [405, 422, 385, 350], [772, 443, 482, 328],

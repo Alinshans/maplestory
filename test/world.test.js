@@ -1,3 +1,4 @@
+import { createProfile } from '../server/progression.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { World } from '../server/world.js'
@@ -5,7 +6,10 @@ import { stages, GROUND, BOSS, MAX_LEVEL } from '../public/js/content.js'
 
 function join(world, options = {}) {
   const messages = []
-  const p = world.join(options, m => { if (m.type !== 'frame') messages.push(structuredClone(m)) }, () => {})
+  const key = 'test' + world.size
+  const profile = createProfile('玩家' + world.size)
+  world.saves.accounts.records.set(key, profile)
+  const p = world.join({ key, profile, ...options }, m => { if (m.type !== 'frame') messages.push(structuredClone(m)) }, () => {})
   const send = (type, data) => world.receive(p, { type, ...data })
   return { p, messages, send, act: key => send('act', { key }) }
 }
@@ -110,12 +114,8 @@ test('complete every chapter with movement and attack messages, then resume', ()
   assert.ok(p.profile.inventory.includes(20))
   assert.ok(messages.some(m => m.type === 'spell'))
   assert.equal(messages.filter(m => m.type === 'reward' && m.clear).length, stages.length)
-  const { token } = messages[0]
-  const second = join(world, { token, tab: 'b' })
-  assert.ok(second.messages[0].guest)
-  assert.equal(second.p.profile.level, 1)
   world.leave(p)
-  const restored = join(world, { token, tab: 'a' })
+  const restored = join(world, { key: p.key, profile: p.profile })
   assert.equal(restored.p.profile.name, '苏小风')
   assert.equal(restored.p.profile.cleared, BOSS + 1)
 })

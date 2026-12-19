@@ -58,6 +58,14 @@ export class Animation {
         h = 84
       }
     }
+    if (p.look) {
+      const alt = name === 'hero' ? 'ranger' : 'ranger-' + name
+      if (art[alt]?.complete && art[alt]?.naturalWidth) {
+        name = alt
+        h = frameHeight(alt, index) * 0.23
+        offset -= 2
+      }
+    }
     return { name, index, h, offset, lift }
   }
 }

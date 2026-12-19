@@ -4,7 +4,6 @@ import { box, ellipse, label, plaque, glow, font } from './drawing.js'
 import { backdrop, landscape, ambience, minimap } from './scenery.js'
 import { Effects, danger } from './effects.js'
 import { Prediction, SnapshotBuffer } from './netcode.js'
-
 import { Animation, drawActor } from './animation.js'
 
 function player(c, p, mine, t, now, speech, zone, animation, attackStart, tagShift) {
