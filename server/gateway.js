@@ -1,3 +1,4 @@
+import { encoder } from './wire.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -53,6 +54,7 @@ export function createGateway(world) {
   sockets.on('connection', (ws, req) => {
     const address = process.env.NODE_ENV === 'production' && req.socket.remoteAddress === '127.0.0.1' ?
       req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
+    let encode = encoder(false)
     let signingIn = false
     let peer
     let budget = 120
@@ -60,9 +62,9 @@ export function createGateway(world) {
     const timeout = setTimeout(() => ws.close(1008, 'hello required'), 8000)
     const send = data => {
       if (ws.readyState !== WebSocket.OPEN) return
-      if (data.type === 'frame' && ws.bufferedAmount > 64 * 1024) return
       if (ws.bufferedAmount > 512 * 1024) return ws.terminate()
-      ws.send(JSON.stringify(data))
+      if (data.type === 'frame' && ws.bufferedAmount > 64 * 1024) return
+      ws.send(encode(data))
     }
     ws.alive = true
     ws.on('error', () => ws.terminate())
@@ -87,6 +89,7 @@ export function createGateway(world) {
             return ws.close(4003, 'login required')
           }
           clearTimeout(timeout)
+          encode = encoder(msg.compact === 1)
           peer = world.join(save, send, (code = 4001) => ws.close(code, 'session ended'))
         } catch {
           send({ type: 'denied', text: '登录服务暂时不可用，请稍后再试。' })

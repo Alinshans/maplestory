@@ -60,7 +60,7 @@ export function sell(p, id) {
   const item = q.inventory.find(gear => gear.id === id)
   if (!item || q.equipped.includes(id)) return false
   q.coins += price(item)
-  q.inventory.splice(q.inventory.indexOf(item), 1)
+  q.inventory = q.inventory.filter(e => e.id !== id)
   return true
 }
 

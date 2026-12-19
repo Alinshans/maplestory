@@ -74,6 +74,7 @@ export class World {
   }
 
   roster() {
+    this.rosterDirty = false
     this.broadcast({
       type: 'roster',
       online: [...this.peers.values()].map(({ id, profile }) => ({
@@ -85,7 +86,7 @@ export class World {
   changed(p, publicChange = false) {
     this.saves.touch()
     p.send({ type: 'profile', profile: p.profile })
-    if (publicChange) this.roster()
+    if (publicChange) this.rosterDirty = true
   }
 
   travel(p, zone) {
@@ -200,5 +201,8 @@ export class World {
         for (const p of area.players) this.frame(p, snapshot)
       }
     }
+    // A shared kill can level many players at once. Publish the final roster
+    // once for all changes in this interval.
+    if (this.rosterDirty && this.ticks % 3 === 0) this.roster()
   }
 }

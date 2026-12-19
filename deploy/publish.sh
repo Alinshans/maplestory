@@ -29,6 +29,7 @@ fi
 if [[ -d "$current/server" ]] && diff -qr server "$current/server" &&
     cmp -s public/js/content.js "$current/public/js/content.js" &&
     cmp -s public/js/jobs.js "$current/public/js/jobs.js" &&
+    cmp -s public/js/wire.js "$current/public/js/wire.js" &&
     cmp -s public/js/keymap.js "$current/public/js/keymap.js" &&
     cmp -s public/js/atlas.js "$current/public/js/atlas.js" &&
     cmp -s public/js/equipment.js "$current/public/js/equipment.js" &&

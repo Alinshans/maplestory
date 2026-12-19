@@ -88,7 +88,7 @@ export class Loot {
         }
         if (d.kind === 'gear') {
           gear = true
-          q.inventory.push(d.item)
+          q.inventory = [...q.inventory, d.item]
         } else if (d.kind === 'material') {
           const mat = q.materials[d.material] ??= { count: 0, sprite: d.sprite }
           mat.count += d.amount

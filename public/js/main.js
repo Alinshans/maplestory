@@ -1,3 +1,4 @@
+import { unpack } from './wire.js'
 import { Entry } from './entry.js'
 import { load, areaArt } from './art.js'
 import { stages, chapters } from './atlas.js'
@@ -88,11 +89,11 @@ class Game {
     const ws = new WebSocket(url)
     this.socket = ws
     ws.onopen = () => {
-      this.send('hello', { ...credentials, protocol: 4 })
+      this.send('hello', { ...credentials, protocol: 4, compact: 1 })
       credentials = null
     }
     ws.onmessage = event => {
-      if (ws === this.socket) this.receive(JSON.parse(event.data))
+      if (ws === this.socket) this.receive(unpack(JSON.parse(event.data), this.profile))
     }
     ws.onclose = e => {
       if (ws !== this.socket) return
