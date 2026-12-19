@@ -65,6 +65,32 @@ export class Area {
     for (const p of this.players) p.send(data)
   }
 
+  reserveRange(p) {
+    const mob = this.mobs[p.goal?.target]
+    if (!mob?.boss) return
+    // When several players click the same boss, choose different stopping
+    // points inside attack range. Never pull a player backwards or move a
+    // manual fighter. This private goal is echoed in the normal motion ack.
+    const side = Math.sign(p.x - mob.x)
+    const taken = []
+    for (const other of this.players) {
+      if (other === p || other.dead || Math.sign(other.x - mob.x) !== side) continue
+      const distance = Math.abs(other.x - mob.x)
+      taken.push(other.goal?.target === mob.id ? Math.min(distance, other.goal.range ?? distance) : distance)
+    }
+    const base = Math.max(115, p.stats.reach - 65)
+    let best = base, bestGap = -1
+    for (const offset of [0, 90, -90, 145, -180, -270, -360]) {
+      const candidate = Math.max(45, base + offset)
+      const stop = Math.min(candidate, Math.abs(p.x - mob.x))
+      let gap = Infinity
+      for (const d of taken) gap = Math.min(gap, Math.abs(stop - d))
+      if (gap > bestGap) { best = candidate; bestGap = gap }
+      if (gap >= 82) break
+    }
+    p.goal.range = best
+  }
+
   hit(p, mob, damage, critical) {
     mob.hp = Math.max(0, mob.hp - damage)
     mob.contributors.add(p.id)

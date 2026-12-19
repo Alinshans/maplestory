@@ -321,3 +321,20 @@ test('auto equip respects strong sets, combines partial sets, and includes affix
   }
   assert.equal(result,exhaustive(0))
 })
+
+test('same-class boss approaches spread out without changing attack credit, manual controls still override', () => {
+  const w = new World()
+  const group = [join(w),join(w),join(w)]
+  for (const { p,travel } of group) {
+    p.profile.visited.push(5)
+    travel(5)
+  }
+  const mob = w.areas[5].mobs.at(-1)
+  for (const { send } of group) send('go', { target: mob.id })
+  step(w,4)
+  const positions = group.map(({p}) => p.x).sort((a,b) => a-b)
+  for (let i = 1; i < positions.length; i++) assert.ok(positions[i] - positions[i-1] > 60)
+  for (const { p } of group) assert.ok(mob.contributors.has(p.id))
+  group[1].send('control',{ dir: -1 })
+  assert.equal(group[1].p.goal,null)
+})

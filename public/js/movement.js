@@ -106,7 +106,7 @@ export function approach(p, mobs, boss) {
   const distance = Math.abs(dx)
   const y = enemy ? enemy.y : goal.y
   const height = y === undefined ? 0 : p.y - y
-  const reach = enemy ? Math.max(115, (p.stats.reach ?? 180) - 65) : 4
+  const reach = enemy ? goal.range ?? Math.max(115, (p.stats.reach ?? 180) - 65) : 4
   const verticalReach = enemy ? (boss || enemy.boss ? 263 : 83) : 0
   const needHeight = Math.abs(height) > verticalReach
 

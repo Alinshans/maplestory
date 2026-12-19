@@ -123,6 +123,7 @@ export class World {
       case 'go': {
         if (p.dead) break
         destination(p, message, p.area.stage, p.area.mobs)
+        p.area.reserveRange(p)
         break
       }
       case 'act':
