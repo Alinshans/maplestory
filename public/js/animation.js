@@ -1,8 +1,11 @@
-import { art, frameHeight, sprite } from './art.js'
+import { art, frameHeight, jobSheet, sprite } from './art.js'
 
 const strikeOffset = [-4, -5, -1, 5, 6, 4, 1, -3]
 const runLift = [1, 0, 0, 8, 5, 0, 0, 3]
 const jumpLift = [0, 0, 6, 9, 5, 0, 0, 0]
+const flight = [2, 3, 4, 5, 5, 6, 6, 7]
+const strideLift = [1, 0, 1, 3, 1, 0, 1, 3]
+const release = [0, 34, 65, 91, 122, 163, 211, 268]
 const jumpIndex = v => v < -620 ? 0 : v < -405 ? 1 : v < -135 ? 2 :
   v < 130 ? 3 : v < 350 ? 4 : v < 560 ? 5 : 6
 
@@ -48,6 +51,21 @@ export class Animation {
       index = Math.floor(this.stride / 16) % 8
       lift = runLift[index]
     } else if (now % 3800 < 135) index = 1
+    const sheet = jobSheet(p)
+    if (sheet && art[sheet]?.complete && art[sheet].naturalWidth) {
+      if (p.dead) index = 7
+      else if (name === 'run') {
+        lift = p.dash ? 4 : strideLift[index]
+        index += 8
+      } else if (name === 'jump') index = flight[index]
+      else if (name === 'strike') {
+        index = release.findLastIndex(ms => elapsed >= ms)
+        offset = [-3, -3, -2, 2, 3, 2, -2, -3][index]
+        index += 16
+      }
+      const height = 90 * frameHeight(sheet,index) / frameHeight(sheet,0)
+      return { name: sheet, index, h: height, offset: offset - (p.look ? 2 : 0), lift }
+    }
     if (name !== 'hero') {
       if (art[name]?.complete && art[name].naturalWidth) {
         // A shorter silhouette has bent legs. Keep the pixel scale constant.

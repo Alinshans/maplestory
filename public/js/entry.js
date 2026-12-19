@@ -1,6 +1,6 @@
 import { $, $$, put } from './hud.js'
 import { jobs } from './jobs.js'
-import { icon } from './art.js'
+import { icon, jobSheet } from './art.js'
 
 export class Entry {
   constructor(game, name, legacy) {
@@ -14,6 +14,7 @@ export class Entry {
     this.mode(legacy && !name ? 'register' : 'login')
     for (const button of $$('[data-look]')) button.onclick = () => {
       this.look = Number(button.dataset.look)
+      this.preview()
       for (const b of $$('[data-look]')) b.setAttribute('aria-pressed', String(b === button))
     }
     $('#job-list').innerHTML = jobs.map((job, i) =>
@@ -47,6 +48,7 @@ export class Entry {
   mode(mode) {
     if ($('#enter-world').disabled) return
     this.register = mode === 'register'
+    this.preview()
     $('#entry').dataset.mode = mode
     $('#creation').hidden = !this.register
     $('#password').value = ''
@@ -67,9 +69,19 @@ export class Entry {
 
   choose(id) {
     this.job = id
+    this.preview()
     put($('#job-role'), jobs[id].role)
     put($('#job-info'), jobs[id].description)
     for (const button of $$('[data-job]')) button.setAttribute('aria-pressed', String(Number(button.dataset.job) === id))
+  }
+
+  preview() {
+    const sheet = this.register && jobSheet(this)
+    for (const [i, actor] of $$('.entry-sky .adventurer, .entry-sky .companion-art').entries()) {
+      const active = sheet && i === this.look
+      actor.style.backgroundImage = active ? 'url(/art/' + sheet + '.webp)' : ''
+      actor.style.backgroundSize = active ? '400%' : ''
+    }
   }
 
   resetButton() {

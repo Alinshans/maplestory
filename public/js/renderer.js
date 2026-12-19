@@ -1,7 +1,7 @@
 import { creature, chapters } from './atlas.js'
 import { drawLoot } from './loot-view.js'
 import { stages, BOSS, GROUND, clamp, skillsFor } from './content.js'
-import { art, load, areaArt, sprite } from './art.js'
+import { art, load, areaArt, actorArt, sprite } from './art.js'
 import { box, ellipse, label, plaque, glow, font } from './drawing.js'
 import { backdrop, landscape, ambience, minimap } from './scenery.js'
 import { Effects, danger } from './effects.js'
@@ -123,6 +123,7 @@ export class Renderer {
     this.speech = new Map()
     this.actions = new Map()
     this.animations = new Map()
+    this.sheets = new Set()
     this.lastPaint = 0
     this.fps = null
     this.frameCount = 0
@@ -173,6 +174,15 @@ export class Renderer {
     } else {
       this.prediction.accept(data, self, time)
       this.snapshots.push(data, time)
+    }
+    for (const p of data.players) {
+      const appearance = p.job * 2 + p.look
+      if (this.sheets.has(appearance)) continue
+      this.sheets.add(appearance)
+      for (const name of actorArt(p)) load(name).catch(() => {
+        // Retain the shared fallback poses and allow a retry after a temporary outage.
+        setTimeout(() => this.sheets.delete(appearance), 15000)
+      })
     }
     this.next = data
     this.received = time
@@ -321,6 +331,7 @@ export class Renderer {
       }
       if (m.cast) danger(c, m, this.serverTime, stage.width)
     }
+    fx.behindActors(c, now)
     drawLoot(c, this, me, now)
     const seen = new Set()
     const tags = [me]

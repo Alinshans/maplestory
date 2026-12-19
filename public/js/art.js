@@ -1,3 +1,5 @@
+import { classFrames } from './class-frames.js'
+
 export const art = {}
 // Sprite rectangles stay in the original artboard coordinates. A client
 // with a previously cached, higher-density WebP can use the same layout.
@@ -58,6 +60,20 @@ const frames = {
   stone: [[11, 94, 1514, 220], [78, 435, 1380, 237], [55, 755, 640, 237], [840, 754, 640, 236]],
   cottage: [[0, 0, 1536, 977]],
   icons: Array.from({ length: 16 }, (_, i) => [i % 4 * 313.5, Math.floor(i / 4) * 313.5, 313.5, 313.5]),
+}
+
+Object.assign(frames, classFrames)
+for (const name of Object.keys(classFrames)) boardWidths[name] = 1024
+const roles = ['', 'archer', 'wizard', 'rogue', 'pirate']
+export function jobSheet({ job, look }) {
+  if (!job) return null
+  const name = (look ? 'ranger-' : 'hero-') + roles[job]
+  return classFrames[name] ? name : null
+}
+
+export function actorArt(p) {
+  const sheet = jobSheet(p)
+  return sheet ? [sheet] : p.look ? ['ranger-run','ranger-jump','ranger-strike'] : ['run','jump','strike']
 }
 
 frames.abilities = frames.supplies = frames.icons

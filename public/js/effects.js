@@ -31,7 +31,12 @@ function slash(c, t, heavy) {
 
 function shot(c, t, job) {
   const { color, reach } = jobs[job]
-  c.translate(24 + (reach - 24) * Math.min(1, t * 1.25), -51)
+  // The first four poses draw the weapon. Release the projectile on the
+  // firing pose, keeping an immediate visible cue at the hand.
+  if (t < 0.41) return glow(c, 34, -43, 9 + t * 31, color + 'bc')
+  t = (t - 0.41) / 0.59
+  const travelled = (reach - 34) * Math.min(1, t * 1.19)
+  c.translate(34 + travelled, -42)
   glow(c, 0, 0, 37, color + 'c4')
   if (job === 3) {
     c.rotate(t * 19)
@@ -42,13 +47,14 @@ function shot(c, t, job) {
   }
   c.fillStyle = color
   c.beginPath()
-  c.moveTo(-95, 0)
+  c.moveTo(-Math.min(95, travelled), 0)
   c.lineTo(-4, -5)
   c.lineTo(0, 5)
   c.fill()
   if (job === 1) {
     c.fillStyle = '#f9ffdf'
-    c.fillRect(-76, -1, 76, 2)
+    const shaft = Math.min(76, travelled)
+    c.fillRect(-shaft, -1, shaft, 2)
     c.beginPath()
     c.moveTo(12, 0)
     c.lineTo(-7, 7)
@@ -58,7 +64,7 @@ function shot(c, t, job) {
   } else {
     ellipse(c, 0, 0, 12, 12, color)
     ellipse(c, 0, 0, 8, 8, '#fffaeb')
-    if (job === 2) for (let i = 0; i < 4; i++) sparkle(c, -18 * i, Math.sin(i * 44 + 20 * t) * 12, 6, 'white')
+    if (job === 2) for (let i = 0; i < 4 && i * 18 < travelled; i++) sparkle(c, -18 * i, Math.sin(i * 44 + 20 * t) * 12, 6, 'white')
   }
 }
 
@@ -173,7 +179,7 @@ function effect(c, e, t) {
     if (e.kill && t < 0.94) sprite(c, 'icons', 6, 32, 15 - 38 * Math.sin(t * Math.PI), 24)
   } else if (e.type === 'level') {
     c.translate(0, -65)
-    glow(c, 0, 0, 143, '#ffeb6c92')
+    glow(c, 0, 0, 143, e.ally ? '#ffeb6c4a' : '#ffeb6c92')
     const r = 40 + t * 49
     for (let i = 0; i < 15; i++) {
       const angle = i * (TAU / 15) + t * 3
@@ -295,11 +301,19 @@ export class Effects {
     if (this.active.length > 140) this.active.shift()
   }
 
+  behindActors(c, now) {
+    for (const e of this.active) {
+      if (e.type !== 'level') continue
+      const progress = Math.max(0, (now - e.start) / (1000 * e.life))
+      if (progress < 1) effect(c, e, progress)
+    }
+  }
+
   draw(c, now) {
     this.active = this.active.filter(e => {
       const progress = Math.max(0, (now - e.start) / (1000 * e.life))
       if (progress >= 1) return false
-      effect(c, e, progress)
+      if (e.type !== 'level') effect(c, e, progress)
       return true
     })
   }
