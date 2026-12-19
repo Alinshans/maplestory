@@ -33,7 +33,7 @@ test('two browser sessions see one another, exchange chat and keep separate save
     await page.locator('#chat-input').fill('一起去钟楼！')
     await page.keyboard.press('Enter')
     await expect(friend.locator('#chat-log')).toContainText('一起去钟楼！')
-    await page.keyboard.press('k')
+    await page.keyboard.press('s')
     await expect(page.locator('#level')).toHaveText('Lv. 2')
     await expect(friend.locator('#level')).toHaveText('Lv. 1')
     await page.keyboard.press('b')
@@ -130,35 +130,35 @@ test('two couriers finish all five chapters together using only the public contr
         if (index < 4) {
           // Sweep the field in tandem. A partner may miss the first pack
           // when an area-wide spell lands at the edge of assist range.
-          await both(p => p.keyboard.down('j'))
+          await both(p => p.keyboard.down('a'))
           for (let sweep = 0; sweep < 4; sweep++) {
             const direction = sweep % 2 ? 'ArrowLeft' : 'ArrowRight'
             await both(p => p.keyboard.down(direction))
-            await both(p => p.keyboard.press('l'))
+            await both(p => p.keyboard.press('d'))
             for (let i = 0; i < 12; i++) {
-              if (i % 4 === 0) await both(p => p.keyboard.press('k'))
+              if (i % 4 === 0) await both(p => p.keyboard.press('s'))
               await page.waitForTimeout(430)
               if ((await both(p => p.locator('#advance').isVisible())).every(Boolean)) break
             }
             await both(p => p.keyboard.up(direction))
             if ((await both(p => p.locator('#advance').isVisible())).every(Boolean)) break
           }
-          await both(p => p.keyboard.up('j'))
+          await both(p => p.keyboard.up('a'))
           await both(p => expect(p.locator('#advance')).toBeVisible())
           await capture('area-' + index)
-          await both(p => p.keyboard.press('e'))
+          await both(p => p.keyboard.press('z'))
           await both(p => expect(p.locator('#panel-title')).toHaveText('主线任务'))
-          await both(p => p.keyboard.press('e'))
+          await both(p => p.keyboard.press('z'))
         } else {
           await both(p => expect(p.locator('#boss')).toBeVisible())
-          await both(p => p.keyboard.press('k'))
+          await both(p => p.keyboard.press('s'))
           // Select the boss in the starting camera and follow it automatically.
           await both(p => p.mouse.click(932, 424))
           await expect(page.locator('#warning')).not.toBeEmpty({ timeout: 5000 })
           await capture('boss')
           for (let i = 0; i < 26; i++) {
-            if (i % 2 === 0) await both(p => p.keyboard.press('l'))
-            await both(p => p.keyboard.press('k'))
+            if (i % 2 === 0) await both(p => p.keyboard.press('d'))
+            await both(p => p.keyboard.press('s'))
             if (i % 4 === 3) await both(p => p.keyboard.press('1'))
             await page.waitForTimeout(900)
             if ((await both(p => p.locator('#advance').isVisible())).every(Boolean)) break
@@ -170,7 +170,7 @@ test('two couriers finish all five chapters together using only the public contr
           await signIn(page, accounts.get(page), false)
           await expect(page.locator('#hud')).toBeVisible()
           await expect(page.locator('#advance')).toContainText('阅读结局')
-          await page.keyboard.press('e')
+          await page.keyboard.press('z')
           await expect(page.locator('[data-action="continue"]')).toBeVisible()
           await page.locator('[data-action="continue"]').click()
           await expect(page.locator('#zone-name')).toHaveText(areas[0])
@@ -189,7 +189,7 @@ test('one password-protected character follows the player between separate devic
     await expect(page.locator('#hud')).toBeHidden()
     await signIn(page, account)
     await expect(page.locator('#job')).toHaveText('射手')
-    await page.keyboard.press('k')
+    await page.keyboard.press('s')
     await expect(page.locator('#level')).toHaveText('Lv. 2')
     await other.goto('/')
     await other.locator('#login-name').fill(account.name)
@@ -211,5 +211,34 @@ test('one password-protected character follows the player between separate devic
     await expect(page.locator('#level')).toHaveText('Lv. 2')
     await page.keyboard.press('Escape')
     await expect(page.locator('#rtt')).toContainText('ms')
+  } finally { await other.close() }
+})
+
+test('hotkeys swap on conflict and follow the character after switching devices', async ({ browser, page }) => {
+  const other = await browser.newPage()
+  try {
+    await enter(page)
+    await expect(page.locator('.skill kbd')).toHaveText(['A','S','D','F','Q','W','E','R','1','2'])
+    await page.keyboard.press('Escape')
+    await page.locator('[data-panel=keys]').click()
+    await page.locator('[data-bind=meteor]').click()
+    await page.keyboard.press('q')
+    await expect(page.locator('[data-bind=special] kbd')).toHaveText('D')
+    await page.locator('[data-bind=interact]').click()
+    await page.keyboard.press('x')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-skill=meteor] kbd')).toHaveText('Q')
+    await page.keyboard.press('q')
+    await expect(page.locator('#advance')).toContainText('[X]')
+    await other.goto('/')
+    await signIn(other, accounts.get(page), false)
+    await expect(other.locator('[data-skill=meteor] kbd')).toHaveText('Q')
+    await other.keyboard.press('x')
+    await expect(other.locator('#panel-title')).toHaveText('主线任务')
+    await other.keyboard.press('Escape')
+    await other.keyboard.press('h')
+    await other.locator('[data-panel=keys]').click()
+    await other.locator('[data-action=default]').click()
+    await expect(other.locator('[data-bind=meteor] kbd')).toHaveText('D')
   } finally { await other.close() }
 })

@@ -1,10 +1,11 @@
+import { defaultKeys, labels } from './keymap.js'
 import { $, $$ } from './hud.js'
 import { icon } from './art.js'
 import { jobOf } from './jobs.js'
-import { BOSS, stages, items, grades, qualityColors, slotNames, skills, stats, questStatus } from './content.js'
+import { BOSS, stages, items, grades, qualityColors, slotNames, skills, skillsFor, stats, questStatus } from './content.js'
 
 const titles = {
-  quest: '主线任务', map: '世界地图', bag: '我的背包', profile: '角色资料', settings: '游戏设置',
+  quest: '主线任务', map: '世界地图', bag: '我的背包', profile: '角色资料', settings: '游戏设置', keys: '自定义键位',
   help: '操作指南', online: '冒险伙伴', dead: '暂时倒下了',
 }
 
@@ -80,17 +81,34 @@ function settings(s) {
     '<label class="row">' + name + '<input data-set="' + key + '" type="checkbox" ' + (s[key] ? 'checked' : '') + '></label>').join('') +
     [['music','音乐音量'],['effects','音效音量']].map(([key,name]) =>
       '<label class="row">' + name + ' <input type="range" data-set="' + key + '" min="0" max="100" value="' + s[key] + '"></label>').join('') +
-    '</div><div class="actions"><button class="soft" data-panel="profile">角色资料</button><button class="gold" data-panel="help">操作指南</button></div>' +
+    '</div><div class="actions"><button class="soft" data-panel="keys">键位设置</button><button class="soft" data-panel="profile">角色资料</button><button class="gold" data-panel="help">操作指南</button></div>' +
     '<p class="muted fine">冒险岛 MapleStory · 非官方原创版</p>'
 }
 
-function help() {
-  return '<p class="hint">点击怪物可走近并连续攻击。按 E 查看主线，任务完成后再按 E 前往下一章。</p>' +
-    '<div class="key-list">' + [['方向键 / WASD','移动、爬梯'],['空格 / Alt','跳跃，连按二段跳'],['↓ + 空格','跳下平台'],['Enter','世界聊天'],
-      ['B / Q / M / O','背包、任务、地图、伙伴'],['C / Esc','改名、设置或关闭']].map(([key,label]) =>
+function keyConfig(game) {
+  const { controls: c } = game
+  const kit = skillsFor(game.profile)
+  return '<p class="hint">点击动作，按下新键。占用的键会互换，Esc 取消。自动保存到角色。</p>' +
+    '<div class="bind-grid">' + Object.keys(defaultKeys).map(action => {
+      const skill = kit[action]
+      const listening = c.listening === action
+      return '<button class="row bind" data-bind="' + action + '" aria-pressed="' + listening + '">' +
+        (skill ? icon(skill.icon, skill.sheet) + skill.label : labels[action]) +
+        '<kbd>' + (listening ? '请按键…' : c.key(action)) + '</kbd></button>'
+    }).join('') + '</div><div class="actions"><button class="soft" data-action="default">恢复默认</button>' +
+    '<button class="gold" data-panel="settings">完成</button></div>'
+}
+
+function help(game) {
+  const k = key => game.controls.key(key)
+  return '<button class="soft" data-panel="keys">自定义键位</button>' +
+    '<p class="hint">点击怪物可走近并连续攻击。按 ' + k('interact') + ' 查看主线，任务完成后再按一次前往下一章。</p>' +
+    '<div class="key-list">' + [[[k('left'),k('right'),k('up'),k('down')].join(' '),'移动、爬梯'],
+      [k('jump'),'跳跃，连按二段跳'],[k('down') + ' + ' + k('jump'),'跳下平台'],[k('chat'),'世界聊天'],
+      [['bag','quest','map','online'].map(k).join(' / '),'背包、任务、地图、伙伴'],[k('profile') + ' / Esc','角色资料、设置或关闭']].map(([key,label]) =>
       '<div class="row"><kbd>' + key + '</kbd><span>' + label + '</span></div>').join('') + '</div>' +
-    Object.values(skills).map(skill => '<div class="skill-row">' + icon(skill.icon) + '<div><b>' + skill.label + '　' +
-      skill.key + '</b><p>' + skill.info + '</p></div></div>').join('')
+    Object.entries(skillsFor(game.profile)).map(([action, skill]) => '<div class="skill-row">' + icon(skill.icon, skill.sheet) + '<div><b>' + skill.label + '　' +
+      k(action) + '</b><p>' + skill.info + '</p></div></div>').join('')
 }
 
 function online(game) {
@@ -112,7 +130,11 @@ export class Panels {
       if (event.target === $('#shade') || btn?.matches('.close')) this.close()
       if (!btn) return
       const { panel, zone, action, item, buy } = btn.dataset
-      if (panel) this.open(panel)
+      if (btn.dataset.bind) {
+        game.controls.listening = btn.dataset.bind
+        this.render()
+      } else if (action === 'default') game.controls.rebind()
+      else if (panel) this.open(panel)
       else if (zone !== undefined) this.travel(Number(zone))
       else if (action === 'continue') this.proceed()
       else if (action === 'revive') game.send('revive')
@@ -129,6 +151,7 @@ export class Panels {
     $('#toasts').replaceChildren()
     if (this.game.ui.chat) this.game.ui.setChat(false)
     this.game.audio.play('ui')
+    this.game.controls.listening = null
     this.name = name
     $('#tooltip').hidden = true
     $('#shade').hidden = false
@@ -139,6 +162,7 @@ export class Panels {
 
   close() {
     if (this.name === 'dead' && this.game.renderer.self?.dead) return
+    this.game.controls.listening = null
     this.name = null
     $('#shade').hidden = true
     $('#scene').focus({ preventScroll: true })
@@ -164,7 +188,7 @@ export class Panels {
     const { profile: q, settings: prefs } = this.game
     const views = {
       quest: () => quest(q), map: () => map(q), profile: () => profile(q), settings: () => settings(prefs),
-      bag: () => bag(q), online: () => online(this.game), help,
+      bag: () => bag(q), online: () => online(this.game), help: () => help(this.game), keys: () => keyConfig(this.game),
       dead: () => '<p class="hint">进度不会丢失，<span id="dead-count">3</span> 秒后自动复活。</p><button class="gold" data-action="revive">立即复活</button>',
     }
     $('#panel-title').textContent = titles[this.name]

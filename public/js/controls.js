@@ -1,17 +1,32 @@
 import { $, $$ } from './hud.js'
 import { BOSS } from './content.js'
 
-const bindings = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  Space: 'jump', AltLeft: 'jump', KeyJ: 'slash', ControlLeft: 'slash', KeyK: 'gale', KeyL: 'meteor',
-  ShiftLeft: 'dash', ShiftRight: 'dash', Digit1: 'potion', Digit2: 'ether',
-}
-const shortcuts = { KeyM: 'map', KeyQ: 'quest', KeyB: 'bag', KeyI: 'bag', KeyO: 'online', KeyC: 'profile', KeyH: 'help' }
+import { defaultKeys, keyLabel, resolveKey, swapKey, validBindings } from './keymap.js'
+
+const shortcuts = ['map', 'quest', 'bag', 'online', 'profile', 'help']
 const motion = ['left', 'right', 'up', 'down', 'slash']
 
 export class Controls {
   down = new Map()
+  keys = defaultKeys
+
+  key(action) { return keyLabel(this.keys[action]) }
+
+  configure(keys) {
+    const next = validBindings(keys) ? keys : defaultKeys
+    if (Object.keys(next).some(action => next[action] !== this.keys[action])) this.keys = next
+  }
+
+  rebind(action, code) {
+    const next = action ? swapKey(this.keys, action, code) : { ...defaultKeys }
+    if (!next) return this.game.ui.toast('请选择字母、数字、方向键或常用功能键。')
+    this.keys = next
+    this.listening = null
+    this.game.ui.showKeys()
+    this.game.panels.render()
+    this.game.send('bindings', { keys: next })
+  }
+
 
   constructor(game) {
     this.game = game
@@ -20,6 +35,14 @@ export class Controls {
     window.addEventListener('keydown', e => {
       unlock()
       if (e.isComposing || e.metaKey || !game.ready) return
+      if (this.listening && game.panels.name === 'keys') {
+        e.preventDefault()
+        if (e.code === 'Escape') {
+          this.listening = null
+          game.panels.render()
+        } else if (!e.repeat) this.rebind(this.listening, e.code)
+        return
+      }
       const typing = e.target.matches('input, textarea')
       if (e.key === 'Escape') {
         if (game.ui.chat) game.ui.setChat(false)
@@ -28,25 +51,22 @@ export class Controls {
         return
       }
       if (typing || e.repeat) return
-      if (shortcuts[e.code]) {
-        game.panels.open(shortcuts[e.code])
+      const key = resolveKey(this.keys, e.code)
+      if (!key || e.ctrlKey && !e.code.startsWith('Control')) return
+      if (shortcuts.includes(key)) {
+        e.preventDefault()
+        game.panels.open(key)
         return
       }
-      if (e.code === 'KeyE') {
+      if (key === 'interact') {
+        e.preventDefault()
         game.panels.interact()
         return
       }
       if (game.panels.name) return
-      if (e.key === 'Enter') {
-        e.preventDefault()
-        game.ui.setChat(true)
-        return
-      }
-      const key = bindings[e.code]
-      if (key) {
-        e.preventDefault()
-        this.press(key, e.code)
-      }
+      e.preventDefault()
+      if (key === 'chat') game.ui.setChat(true)
+      else this.press(key, e.code)
     })
     window.addEventListener('keyup', e => this.release(e.code))
     window.addEventListener('blur', () => this.stop())

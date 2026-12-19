@@ -94,6 +94,68 @@ function meteor(c, t) {
   }
 }
 
+function technique(c, job, t) {
+  const color = jobs[job].color
+  const radius = [338,765,480,360,650][job]
+  if (job === 2) {
+    for (let x = -430; x <= 430; x += 215) {
+      const progress = Math.min(1, Math.max(0, (t - (x + 430) * 0.00021) * 4))
+      c.save()
+      c.translate(x, -42 - (1 - progress) * 310)
+      glow(c, 0, 0, 91, color + 'cf')
+      sprite(c, 'abilities', 11, 0, 15, 122)
+      if (progress >= 1) burst(c, t, 128, 'white')
+      c.restore()
+    }
+    return
+  }
+  for (const side of job === 0 || job === 3 ? [-1, 1] : [1]) {
+    c.save()
+    const k = 1 - (1 - t) ** 2
+    c.translate(side * radius * k, -62)
+    c.scale(side, 1)
+    c.fillStyle = color + '9e'
+    for (let i = 0; i < 5; i++) c.fillRect(-125 - 26 * Math.sin(i), -29 + i * 14, 134, 2)
+    glow(c, 0, 0, 90, color + 'cc')
+    if (job === 0 || job === 3) c.rotate(t * 17)
+    sprite(c, 'abilities', 9 + job, 0, 58, 116)
+    c.restore()
+  }
+}
+
+function aura(c, key, t, job) {
+  const heal = key === 'heal'
+  const ult = key === 'nova'
+  const color = heal ? '#70ff9e' : ult ? jobs[job].color : '#89dcff'
+  const width = heal ? 450 : ult ? 750 : 62
+  c.translate(0, -45)
+  glow(c, 0, 0, 155, color + 'b2')
+  const reach = width * (1 - (1 - t) ** 3)
+  for (let i = 0; i < 3; i++) {
+    c.beginPath()
+    c.lineWidth = 4 - i
+    c.strokeStyle = i === 1 ? '#fcffff' : color
+    c.ellipse(0, 25 - i * 18, reach, reach * 0.19, 0, 0, TAU)
+    c.stroke()
+  }
+  if (ult) {
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 169
+      const k = Math.max(0, Math.min(1, t * 1.75 - Math.abs(i) * 0.14))
+      if (!k) continue
+      const y = -k * 366
+      const ray = c.createLinearGradient(0, y, 0, 55)
+      ray.addColorStop(0, color + '00')
+      ray.addColorStop(1, color + 'c4')
+      c.fillStyle = ray
+      c.fillRect(x - 27, y, 54, 55 - y)
+      sparkle(c, x, -k * 292, 48 * (1 - t), '#fffbce')
+    }
+  }
+  sprite(c, 'abilities', heal ? 6 : ult ? 8 : 5, 0, -47 - 47 * t, 66)
+  burst(c, t, Math.min(380, width), '#f5fff4', 20)
+}
+
 function effect(c, e, t) {
   c.save()
   c.translate(e.x, e.y)
@@ -129,6 +191,8 @@ function effect(c, e, t) {
     else if (e.key === 'slash') slash(c, Math.max(0, (t - 0.12) / 0.88), e.combo === 3)
     else if (e.key === 'gale') gale(c, t)
     else if (e.key === 'meteor') meteor(c, t)
+    else if (e.key === 'special') technique(c, e.job, t)
+    else if (['guard','heal','nova'].includes(e.key)) aura(c, e.key, t, e.job)
     else if (e.key === 'dash') {
       for (let i = 0; i < 9; i++) {
         c.fillStyle = i % 2 ? '#eef8ff' : '#8cffff'
@@ -226,7 +290,7 @@ export class Effects {
     } else {
       life = { slash: 0.29, dash: 0.24, gale: 0.51, meteor: 0.76, jump: 0.3 }[event.key] || 0.65
     }
-    const job = event.type === 'act' ? frame.players.find(p => p.id === event.id)?.job : 0
+    const job = event.type === 'act' ? frame.players.find(p => p.id === event.id)?.job ?? 0 : 0
     this.active.push({ ...event, x, y, life, height, lane, ally, job, start: performance.now() })
     if (this.active.length > 140) this.active.shift()
   }

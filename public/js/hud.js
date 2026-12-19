@@ -1,4 +1,4 @@
-import { BOSS, MAX_LEVEL, items, qualityColors, questStatus, skills, stages, stats, xpToLevel } from './content.js'
+import { BOSS, MAX_LEVEL, items, qualityColors, questStatus, skills, skillsFor, stages, stats, xpToLevel } from './content.js'
 import { icon } from './art.js'
 import { jobOf } from './jobs.js'
 
@@ -9,7 +9,7 @@ export function put(el, text) {
 }
 
 const menus = [
-  ['bag', '背包', 'B'], ['quest', '任务', 'Q'], ['map', '地图', 'M'], ['online', '伙伴', 'O'],
+  ['bag', '背包', 'B'], ['quest', '任务', 'V'], ['map', '地图', 'M'], ['online', '伙伴', 'O'],
 ]
 const warnings = { wave: '跳起避开地震波', chord: '三重咒印 · 躲开红光', bolt: '落雷 · 离开红色区域' }
 
@@ -38,7 +38,7 @@ export class HUD {
       btn.className = 'skill'
       btn.dataset.skill = key
       btn.setAttribute('aria-label', skill.label + ' ' + skill.key)
-      btn.innerHTML = icon(skill.icon) + '<kbd>' + skill.key + '</kbd><small></small><b class="cd"></b>'
+      btn.innerHTML = icon(skill.icon, skill.sheet) + '<kbd>' + skill.key + '</kbd><small></small><b class="cd"></b>'
       $('#hotkeys').append(btn)
       return { btn, key, cd: btn.querySelector('.cd'), count: btn.querySelector('small') }
     })
@@ -95,12 +95,12 @@ export class HUD {
   }
 
   tooltip(btn) {
-    const skill = skills[btn.dataset.skill]
+    const skill = skillsFor(this.game.profile)[btn.dataset.skill]
     const short = btn.dataset.tip || (btn.matches('#utilities button, #character, .server') && btn.getAttribute('aria-label'))
     if (!skill && !short) return
     const el = $('#tooltip')
     if (skill) {
-      el.innerHTML = '<b>' + skill.label + ' · ' + skill.key + '</b><p>' + skill.info + '</p><small>冷却 ' +
+      el.innerHTML = '<b>' + skill.label + ' · ' + this.game.controls.key(btn.dataset.skill) + '</b><p>' + skill.info + '</p><small>冷却 ' +
         skill.cd + ' 秒' + (skill.cost ? '　消耗 ' + skill.cost + ' MP' : '') + '</small>'
     } else el.textContent = short
     el.hidden = false
@@ -161,7 +161,7 @@ export class HUD {
     }
     if (e.clear) {
       this.game.audio.play('success')
-      this.log('主线', stages[e.zone].chapter + '已完成！按 E ' + (e.zone === BOSS ? '阅读结局' : '前往下一章。'))
+      this.log('主线', stages[e.zone].chapter + '已完成！按 ' + this.game.controls.key('interact') + ' ' + (e.zone === BOSS ? '阅读结局' : '前往下一章。'))
       if (e.zone === BOSS) {
         setTimeout(() => {
           if (this.game.profile === q || this.game.profile?.zone === BOSS) this.game.panels.open('quest')
@@ -170,7 +170,42 @@ export class HUD {
     } else if (e.levelUp) this.game.audio.play('level')
   }
 
+  showKeys() {
+    const { controls, profile } = this.game
+    const kit = skillsFor(profile)
+    for (const field of this.fields) {
+      const { btn, key } = field
+      const skill = kit[key], label = controls.key(key)
+      btn.setAttribute('aria-label', skill.label + ' ' + label)
+      put(btn.querySelector('kbd'), label)
+      if (field.icon !== skill) {
+        btn.querySelector('.sprite').outerHTML = icon(skill.icon, skill.sheet)
+        field.icon = skill
+      }
+    }
+    for (const [action, label] of menus) {
+      $('#menus [data-panel="' + action + '"]').dataset.tip = label + ' · ' + controls.key(action)
+    }
+    const keys = ['left', 'right', 'jump', 'slash', 'interact']
+    $$('#tip kbd').forEach((el, i) => put(el, controls.key(keys[i])))
+    put($('#chat-open strong'), controls.key('chat'))
+    if (profile) this.advanceText(profile)
+  }
+
+  advanceText(q) {
+    if (q.cleared <= q.zone) return
+    const next = q.zone === BOSS ? '阅读结局' : '前往' + stages[q.zone + 1].name
+    put($('#advance'), next + '  [' + this.game.controls.key('interact') + ']')
+  }
+
   profile(q) {
+    const controls = this.game.controls
+    const prev = controls.keys
+    controls.configure(q.keys)
+    if (this.job !== q.job || prev !== controls.keys) {
+      this.job = q.job
+      this.showKeys()
+    }
     this.attributes = stats(q)
     this.game.audio.zone = q.zone
     const stage = stages[q.zone]
@@ -196,7 +231,7 @@ export class HUD {
     $('.track-progress i').style.width = (progress / stage.count * 100) + '%'
     $('#tip').hidden = done || q.zone !== 0
     $('#advance').hidden = !done
-    if (done) put($('#advance'), (final ? '阅读结局' : '前往' + stages[q.zone + 1].name) + '  [E]')
+    this.advanceText(q)
     $('#boss').hidden = !final
     for (const field of this.fields) {
       if (['potion', 'ether'].includes(field.key)) put(field.count, q[field.key])

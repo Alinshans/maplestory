@@ -107,6 +107,10 @@ export class AudioEngine {
       gale: [[52,0.32,0.09,'triangle',87],[79,0.32,0.06,'sine',48]],
       meteor: [[80,0.38,0.09,'triangle',31],[49,0.42,0.15,'sine',24]],
       dash: [[63,0.13,0.087,'triangle',89]],
+      special: [[57,0.26,0.096,'triangle',87],[80,0.19,0.036,'triangle',61]],
+      guard: [[74,0.42,0.08,'sine',79],[81,0.55,0.05,'sine',84]],
+      heal: [[72,0.28,0.065],[76,0.33,0.065],[79,0.48,0.06]],
+      nova: [[52,0.37,0.096,'triangle',93],[86,0.55,0.08,'triangle',35],[43,0.7,0.11,'sine',22]],
       spell: [[45,0.45,0.15,'triangle',28]],
     }[key]
     if (sequence) sequence.forEach((args, i) => this.tone(this.sfx, t + i * 0.14, ...args))

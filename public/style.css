@@ -335,3 +335,38 @@ kbd { font: 700 .84rem/1.35 system-ui,sans-serif; color: #ffe4ac; border-radius:
 @media (max-width: 680px) {
   #refresh { top: calc(var(--top) + 9.8rem); }
 }
+.abilities { background-image: url(/art/abilities.webp); }
+/* Eight combat actions followed by two consumables. */
+#hotkeys { gap: min(.5vw, .5rem); }
+.skill { width: min(4.1vw,3.65rem); flex: none; }
+.skill:nth-child(5) { --glow: #d8711a; margin-left: .3rem; }
+.skill:nth-child(6) { --glow: #3a7bff; }
+.skill:nth-child(7) { --glow: #0e985d; }
+.skill:nth-child(8) { --glow: #9d70f5; }
+.skill:nth-child(9) { --glow: #922d47; margin-left: .3rem; }
+.skill:nth-child(10) { --glow: #345cbc; }
+.skill kbd { max-width: 115%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vitals { min-width: 0; }
+#name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#job { flex-shrink: 0; }
+@media (max-width: 900px) {
+  .skill { width: 3.96vw; }
+  #hotkeys { gap: .5vw; }
+  .skill small { font-size: .7rem; }
+}
+@media (max-width: 680px) and (min-height: 521px), (max-width: 550px) and (orientation: portrait) {
+  :root { --bar: 13.85rem; }
+  #dock { grid-template-rows: 4.5rem 9.2rem; }
+  #hotkeys { display: grid; grid-template-columns: repeat(5, min(16vw,4rem)); gap: .45rem min(3vw,.97rem); }
+  .skill { width: 100%; }
+  .skill:nth-child(9), .skill:nth-child(5) { margin-left: 0; }
+  .skill:nth-child(-n+4), .skill:nth-child(9) { grid-row: 2; }
+  .skill:nth-child(n+5):nth-child(-n+8), .skill:nth-child(10) { grid-row: 1; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #hotkeys { gap: .57vw; }
+  .skill { width: min(4vw,3.4rem); }
+  #job { display: none; }
+  .skill:nth-child(9), .skill:nth-child(5) { margin-left: .12rem; }
+  #name { max-width: 6.1rem; }
+}

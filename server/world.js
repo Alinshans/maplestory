@@ -6,6 +6,7 @@ import { Area } from './area.js'
 import { createProfile, equip } from './progression.js'
 import { jobs } from '../public/js/jobs.js'
 import { validName } from './accounts.js'
+import { validBindings } from '../public/js/keymap.js'
 
 const clean = s => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim() : ''
 
@@ -142,6 +143,12 @@ export class World {
         this.saves.flush()
         this.leave(p)
         p.replace(4002)
+        break
+      case 'bindings':
+        if (validBindings(message.keys)) {
+          q.keys = { ...message.keys }
+          this.changed(p)
+        }
         break
       case 'equip':
         if (equip(p, message.id)) this.changed(p)

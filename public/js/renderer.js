@@ -1,4 +1,4 @@
-import { stages, BOSS, GROUND, clamp, questStatus, skills } from './content.js'
+import { stages, BOSS, GROUND, clamp, questStatus, skillsFor } from './content.js'
 import { art, load, sprite } from './art.js'
 import { box, ellipse, label, plaque, glow, font } from './drawing.js'
 import { backdrop, landscape, ambience, minimap } from './scenery.js'
@@ -11,6 +11,15 @@ function player(c, p, mine, t, now, speech, zone, animation, attackStart, tagShi
   const pose = animation.pose(p, now, attackStart)
   if (!p.air) ellipse(c, x, y + 2, 32, 6, '#24172a56')
   drawActor(c, p, pose, tagShift ? 0.55 : 1)
+  if (p.guarded) {
+    glow(c, x, y - 46, 77, '#4ebaff77')
+    c.beginPath()
+    c.arc(x, y - 46, 53, 0, Math.PI * 2)
+    c.strokeStyle = '#a8edff'
+    c.lineWidth = 2
+    c.stroke()
+    sprite(c, 'abilities', 5, x - 41, y - 58, 31)
+  }
   const name = p.name
   plaque(c, name, x, y + 18 + tagShift, mine ? '#ffffff' : '#91f4ff', mine ? 'rgba(23,35,55,.89)' : '#153852e6', 14)
   if (mine) {
@@ -165,6 +174,7 @@ export class Renderer {
       return
     }
     if (type !== 'act' || key === 'potion' || key === 'ether') return
+    const skills = skillsFor(this.self)
     if (key !== 'jump' && (this.cooldowns[key] > now || this.self.mp < skills[key].cost ||
       this.next.ready[key] > this.serverTime + 0.1)) return
     if (key === 'jump' || key === 'dash') {
@@ -179,7 +189,7 @@ export class Renderer {
       this.combo = now - this.lastSlash < 1000 ? this.combo % 3 + 1 : 1
       this.lastSlash = now
     }
-    this.cooldowns[key] = now + (skills[key]?.cd ?? 0) * 1000
+    this.cooldowns[key] = now + (skillsFor(p)[key]?.cd ?? 0) * 1000
     this.play({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: this.combo })
   }
 
@@ -204,7 +214,7 @@ export class Renderer {
   }
 
   play(e) {
-    if (e.type === 'act' && ['gale', 'slash', 'meteor'].includes(e.key)) this.actions.set(e.id, performance.now())
+    if (e.type === 'act' && ['gale', 'slash', 'meteor', 'special', 'nova'].includes(e.key)) this.actions.set(e.id, performance.now())
     if (e.type === 'spell' || e.id === this.game.id || e.by === this.game.id) this.game.audio.play(e.key || e.type)
     this.fx.add(e, this.next, this.game.id)
   }
@@ -272,7 +282,7 @@ export class Renderer {
     backdrop(c, view, zone)
     if (game.settings.shake && fx.shake > 0.1) c.translate(fx.shake * Math.sin(now), fx.shake * Math.cos(now * 0.34))
     fx.shake *= Math.exp(-delta * 17)
-    landscape(c, view, zone, t, questStatus(game.profile).done)
+    landscape(c, view, zone, t, questStatus(game.profile).done, game.controls.key('interact'))
     if (game.settings.particles) ambience(c, view, zone, t)
     for (const mob of playback.mobs) {
       // Motion is buffered, but HP, boss tells and targeting use the latest

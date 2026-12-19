@@ -35,7 +35,7 @@
     <symbol id="jump" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 6v13M5 22h14"/></symbol>
   </svg>
   <main id="game" aria-label="冒险岛">
-    <canvas id="scene" aria-label="横版冒险场景。左右移动，空格跳跃，J 攻击，也可以点选怪物。" tabindex="0"></canvas>
+    <canvas id="scene" aria-label="横版冒险场景。左右移动，空格跳跃，A 攻击，也可以点选怪物。" tabindex="0"></canvas>
     <div id="hud" hidden>
       <button id="refresh" class="surface" hidden>新版已上线 · 点击刷新</button>
       <section id="zone-ui">
@@ -70,7 +70,7 @@
         <button id="chat-open"><svg><use href="#chat"/></svg><span>按 <strong>Enter</strong> 键聊天</span></button>
         <form id="chat-form" hidden><label for="chat-input">世界</label><input id="chat-input" autocomplete="off" maxlength="80" placeholder="和冒险家们聊聊…"><button>发送</button><button class="small" type="button" id="chat-cancel" aria-label="收起聊天"><svg><use href="#close"/></svg></button></form>
       </div>
-      <div id="tip" class="controls-tip"><kbd>←</kbd><kbd>→</kbd> 移动<em></em><kbd>空格</kbd> 跳跃<em></em><kbd>J</kbd> 攻击<em></em><kbd>E</kbd> 互动</div>
+      <div id="tip" class="controls-tip"><kbd>←</kbd><kbd>→</kbd> 移动<em></em><kbd>空格</kbd> 跳跃<em></em><kbd>A</kbd> 攻击<em></em><kbd>Z</kbd> 互动</div>
       <button id="advance" class="gold" hidden></button>
       <div id="dpad"><button data-control="left" aria-label="向左">◀</button><button data-control="right" aria-label="向右">▶</button><button data-control="up" aria-label="向上">▲</button><button data-control="down" aria-label="向下">▼</button></div>
       <button id="jump-btn" data-control="jump" aria-label="跳跃"><svg><use href="#jump"/></svg></button>

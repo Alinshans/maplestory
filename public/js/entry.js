@@ -17,7 +17,7 @@ export class Entry {
       for (const b of $$('[data-look]')) b.setAttribute('aria-pressed', String(b === button))
     }
     $('#job-list').innerHTML = jobs.map((job, i) =>
-      '<button type="button" data-job="' + i + '">' + icon(job.icon) + job.name + '</button>').join('')
+      '<button type="button" data-job="' + i + '">' + icon(i, 'abilities') + job.name + '</button>').join('')
     for (const button of $$('[data-job]')) button.onclick = () => this.choose(Number(button.dataset.job))
     this.choose(0)
     $('#show-password').onclick = () => this.reveal($('#password').type === 'password')

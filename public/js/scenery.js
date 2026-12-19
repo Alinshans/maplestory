@@ -60,7 +60,7 @@ function ladder(c, x, y) {
   }
 }
 
-export function landscape(c, view, zone, t, done) {
+export function landscape(c, view, zone, t, done, interact) {
   const stage = stages[zone]
   const stone = zone > 1
   const texture = stone ? 'stone' : 'terrain'
@@ -80,7 +80,7 @@ export function landscape(c, view, zone, t, done) {
       const a = (i * 571 + t * 43) % 114
       sparkle(c, x + Math.cos(i * 51 + t) * 43, GROUND - a, Math.sin(a / 114 * Math.PI) * 6, '#edffff')
     }
-    plaque(c, done ? 'E  ' + stages[zone + 1].name : '完成主线开启', x, GROUND - 158, done ? '#ffef86' : 'white')
+    plaque(c, done ? interact + '  ' + stages[zone + 1].name : '完成主线开启', x, GROUND - 158, done ? '#ffef86' : 'white')
   }
 
   // The lower soil extends behind the HUD and into tall portrait viewports.

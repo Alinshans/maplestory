@@ -1,4 +1,4 @@
-import { BOSS, GROUND, STEP, stages, skills, clamp } from '../public/js/content.js'
+import { BOSS, GROUND, STEP, stages, skillsFor, clamp } from '../public/js/content.js'
 import { approach, dash, jump, move, neutral, place } from '../public/js/movement.js'
 import { reward } from './progression.js'
 
@@ -96,6 +96,7 @@ export class Area {
       if (jump(p, p.input.climb === 1)) this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y })
       return
     }
+    const skills = skillsFor(p.profile)
     if (!Object.hasOwn(skills, key) || p.ready[key] > this.now) return
     const skill = skills[key]
     if (skill.cost > p.mp) {
@@ -113,6 +114,16 @@ export class Area {
     } else if (key === 'dash') {
       dash(p)
       p.invulnerable = Math.max(p.invulnerable, this.now + 0.34)
+    } else if (key === 'guard') {
+      p.mp -= skill.cost
+      p.guardUntil = this.now + 2
+      p.invulnerable = Math.max(p.invulnerable, p.guardUntil)
+    } else if (key === 'heal') {
+      p.mp -= skill.cost
+      for (const ally of this.players) {
+        if (ally.dead || Math.hypot(ally.x - p.x, ally.y - p.y) > 450) continue
+        ally.hp = Math.min(ally.stats.health, ally.hp + Math.ceil(ally.stats.health * 0.35))
+      }
     } else {
       p.lastAttack = this.now
       p.action = key
@@ -133,7 +144,7 @@ export class Area {
     for (const mob of this.mobs) {
       if (!mob.hp) continue
       const dx = (mob.x - p.x) * p.dir
-      if (Math.abs(dx) > reach + halfWidth || (key !== 'meteor' && dx < -halfWidth)) continue
+      if (Math.abs(dx) > reach + halfWidth || (!skill.radial && dx < -halfWidth)) continue
       if (Math.abs(mob.y - p.y) > skill.height + (this.isBoss ? 180 : 0)) continue
       this.hit(p, mob, Math.round(p.stats.attack * skill.factor * (crit ? 2 : 1)), crit)
     }
@@ -210,7 +221,7 @@ export class Area {
         id: p.id, name: p.profile.name, level: p.profile.level, job: p.profile.job ?? 0, look: p.profile.look ?? 0,
         x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, hp: Math.ceil(p.hp), maxHp: p.stats.health,
         mp: Math.floor(p.mp), moving: p.moving, air: p.floor === null, ladder: !!p.ladder,
-        action: p.action, combo: p.combo, dash: p.dash > 0, dead: p.dead,
+        action: p.action, combo: p.combo, dash: p.dash > 0, guarded: p.guardUntil > this.now, dead: p.dead,
       })),
       mobs: this.mobs.map(m => ({
         id: m.id, x: Math.round(m.x), y: m.y, hp: m.hp, dir: m.dir, hit: m.hitUntil > this.now,

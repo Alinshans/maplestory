@@ -1,7 +1,7 @@
 export const art = {}
 // Sprite rectangles stay in the original artboard coordinates. A client
 // with a previously cached, higher-density WebP can use the same layout.
-const boardWidths = { hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
+const boardWidths = { abilities: 1254, hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
 Object.assign(boardWidths, {
   conductor: 1254, run: 1774, strike: 1774, jump: 1774, ranger: 1254,
   'ranger-run': 1774, 'ranger-strike': 1774, 'ranger-jump': 1774,
@@ -59,6 +59,8 @@ const frames = {
   cottage: [[0, 0, 1536, 977]],
   icons: Array.from({ length: 16 }, (_, i) => [i % 4 * 313.5, Math.floor(i / 4) * 313.5, 313.5, 313.5]),
 }
+
+frames.abilities = frames.icons
 
 export function frameHeight(name, index) {
   return frames[name][index][3]
