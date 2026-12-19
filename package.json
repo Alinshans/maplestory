@@ -10,9 +10,13 @@
   "scripts": {
     "start": "node server/main.js",
     "dev": "node --watch server/main.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
   }
 }
