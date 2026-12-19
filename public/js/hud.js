@@ -243,6 +243,11 @@ export class HUD {
     $('.track-progress i').style.width = (progress / chapter.count * 100) + '%'
     $('#tip').hidden = done || q.zone !== 0 || !onSite
     this.advanceText(q)
+    if (q.zone !== this.zone) {
+      this.zone = q.zone
+      put($('#warning'), '')
+      this.bossHP = stage.boss && creature(stage,stage.nests.length).maxHp
+    }
     $('#boss').hidden = !stage.boss
     if (stage.boss) put($('#boss b'), 'Lv.' + stage.boss.level + ' ' + stage.boss.name)
     put($('#zone-status'), stage.safe ? '安全区' : 'Lv.' + stage.min + (stage.min === stage.max ? '' : '–' + stage.max))
@@ -268,7 +273,7 @@ export class HUD {
     const area = stages[frame.zone]
     if (area.boss) {
       const boss = frame.mobs.at(-1)
-      const f = boss.hp / creature(area, boss.id).maxHp
+      const f = boss.hp / (this.bossHP || creature(area,boss.id).maxHp)
       const pct = (f * 100).toFixed(1) + '%'
       put($('#boss-pct'), pct)
       $('#boss .meter i').style.width = pct

@@ -115,7 +115,7 @@ test('HUD controls do not overlap across common viewport sizes', async ({ page }
         const r = rect(s)
         if (r.left < -1 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) issues.push(s)
       }
-      for (const [a, b] of [['#menus','#hotkeys'],['#tip','.chat-dock'],['#hotkeys','#character'],['#tip','#dock'],['#mini-wrap','#utilities'],['#tracker','#utilities']]) {
+      for (const [a, b] of [['#menus','#hotkeys'],['#tip','.chat-dock'],['#hotkeys','#character'],['#tip','#dock'],['#mini-wrap','#utilities'],['#tracker','#utilities'],['#advance','#dpad'],['#advance','#jump-btn']]) {
         const x = rect(a), y = rect(b)
         if (x.bottom > y.top && x.top < y.bottom && x.right > y.left && x.left < y.right) issues.push(a + ' overlaps ' + b)
       }
@@ -158,7 +158,8 @@ test('two players clear the open world bosses and finale together using public c
         } else {
           await both(p => expect(p.locator('#boss')).toBeVisible())
           await both(p => p.mouse.click(chapter.zone === BOSS ? 940 : 1230, 448))
-          await expect(page.locator('#warning')).not.toBeEmpty({ timeout: 7000 })
+          await both(p => expect(p.locator('#warning')).toHaveText(/震波|落雷|咒印/, { timeout: 7000 }))
+          await both(p => expect(p.locator('#zone-name')).toHaveText(area.name))
           await capture('boss-' + chapter.zone)
           for (let i = 0; i < 40; i++) {
             if (i % 3 === 0) await both(p => p.keyboard.press('s'))

@@ -170,6 +170,10 @@ export class Renderer {
       this.drops = []
       this.collected = []
       const stage = stages[data.zone]
+      // Input can arrive before the first animation frame of this map. Never
+      // interpret its coordinates through the previous map's camera.
+      this.center(self, stage, 1)
+      this.displayed = self
       for (const name of areaArt(stage)) if (!art[name]) load(name).catch(() => this.game.error('场景加载失败，请刷新重试'))
     } else {
       this.prediction.accept(data, self, time)
@@ -252,8 +256,18 @@ export class Renderer {
     this.fx.add(e, this.next, this.game.id)
   }
 
+  center(me, stage, ease) {
+    const { view } = this
+    const left = view.w > stage.width ? (stage.width - view.w) / 2 :
+      clamp(me.x - view.w * 0.46, 0, stage.width - view.w)
+    const top = this.baseY + Math.min(0, me.y - this.baseY - 170)
+    view.left += (left - view.left) * ease
+    view.top += (top - view.top) * ease
+  }
+
   at(clientX, clientY) {
-    if (!this.next) return null
+    if (!this.next || this.next.zone !== this.game.profile?.zone) return null
+    if (this.recenter) this.center(this.displayed ?? this.self, stages[this.next.zone], 1)
     const x = this.view.left + clientX / this.scale
     const y = this.view.top + clientY / this.scale
     const { zone, mobs } = this.next
@@ -305,12 +319,7 @@ export class Renderer {
       this.localAction('slash', now)
     }
     this.displayed = me
-    const left = view.w > stage.width ? (stage.width - view.w) / 2 :
-      clamp(me.x - view.w * 0.46, 0, stage.width - view.w)
-    const top = this.baseY + Math.min(0, me.y - this.baseY - 170)
-    const ease = this.recenter ? 1 : 1 - Math.exp(-delta * 11)
-    view.left += (left - view.left) * ease
-    view.top += (top - view.top) * ease
+    this.center(me, stage, this.recenter ? 1 : 1 - Math.exp(-delta * 11))
     this.recenter = false
 
     const scale = this.scale * this.dpr

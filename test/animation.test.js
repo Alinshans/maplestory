@@ -43,3 +43,20 @@ test('each appearance has a complete, separate set of eight running and eight at
     assert.equal(attacks.size,8)
   }
 })
+
+test('clicking the final boss before the first repaint never hits the return portal using an old camera', async () => {
+  const { Renderer } = await import('../public/js/renderer.js')
+  const { BOSS, GROUND, stages } = await import('../public/js/atlas.js')
+  // Dragon auto-approach stops at x=1135. Its old camera maps a click at
+  // x=940 to x=1486, inside the destination map's return gate.
+  const view = { w: 1280, h: 720, left: 1135 - 1280 * 0.46, top: 0 }
+  const renderer = Object.assign(Object.create(Renderer.prototype), {
+    view, scale: 1, baseY: 0, recenter: true, game: { profile: { zone: BOSS } },
+    next: { zone: 19, mobs: [] }, drops: [], self: { x: stages[BOSS].spawn, y: GROUND },
+  })
+  assert.equal(renderer.at(940,448), null, 'profile received but the new simulation state is still on the way')
+  renderer.next = { zone: BOSS, mobs: [{ id: 0, boss: true, hp: 100, x: 940, y: GROUND }] }
+  assert.deepEqual(renderer.at(940,448), { kind: 'enemy', target: 0 })
+  assert.equal(renderer.view.left,0)
+  assert.deepEqual(renderer.at(1472,448), { kind: 'portal', zone: 19 })
+})
