@@ -34,6 +34,10 @@ export class World {
     })
   }
 
+  changePassword(peer, message) {
+    return this.saves.accounts.change(peer.key, message, () => this.peers.get(peer.key) === peer)
+  }
+
   join(save, send, replace) {
     const other = this.peers.get(save.key)
     if (other) {

@@ -7,6 +7,8 @@ const secret = () => randomBytes(24).toString('hex')
 const BAD = '角色名或密码不正确。'
 const EXPIRED = '登录已过期，请重新输入密码。'
 const BUSY = '尝试过于频繁，请稍后再试。'
+const validPassword = value => typeof value === 'string' && [...value].length >= 8 && [...value].length <= 128
+const matches = (bytes, account) => timingSafeEqual(bytes, Buffer.from(account.hash, 'hex'))
 const validToken = token => typeof token === 'string' && /^[a-f0-9]{48}$/.test(token)
 
 // All password work stays off the simulation thread. Bound simultaneous KDF
@@ -68,6 +70,42 @@ export class Accounts {
     return ++state.count > cap
   }
 
+  #rotateSession(account) {
+    const token = secret()
+    account.session = { hash: digest(token), until: Date.now() + 12 * 3600000 }
+    this.saves.touch()
+    this.saves.flush()
+    return token
+  }
+
+  async change(key, { current, next }, connected) {
+    const account = this.#owners.get(key)
+    const session = account?.session
+    if (!session || !connected()) return { error: EXPIRED }
+    if (!validPassword(current)) return { error: '当前密码不正确。' }
+    if (!validPassword(next)) return { error: '新密码长度需要 8–128 个字符。' }
+    if (current === next) return { error: '请设置不同的新密码。' }
+    if (this.#active >= 4 || this.#limit('change:' + key,6,Date.now())) return { error: BUSY }
+    this.#active++
+    try {
+      const verified = await derive(current,account.salt)
+      if (!matches(verified,account)) return { error: '当前密码不正确。' }
+      const salt = secret()
+      const bytes = await derive(next,salt)
+      // A second device or a logout may have superseded this request while
+      // the two password derivations were running.
+      if (this.#owners.get(key) !== account || account.session !== session || !connected()) return { error: EXPIRED }
+      const replacement = { salt, hash: bytes.toString('hex') }
+      this.#owners.set(key,replacement)
+      try {
+        return { token: this.#rotateSession(replacement) }
+      } catch (error) {
+        this.#owners.set(key,account)
+        throw error
+      }
+    } finally { this.#active-- }
+  }
+
   async open(msg, address, create) {
     const { password, mode, legacy, token } = msg
     const name = typeof msg.name === 'string' ? msg.name.trim().normalize('NFC') : ''
@@ -82,7 +120,7 @@ export class Accounts {
       return { key, token, profile: this.records.get(key) }
     }
     if (mode !== 'login' && mode !== 'register') return { error: '请先登录。' }
-    if (typeof password !== 'string' || [...password].length < 8 || [...password].length > 128) {
+    if (!validPassword(password)) {
       return { error: '密码长度需要 8–128 个字符。' }
     }
     if (this.#active >= 4 || this.#limit('addr:' + address, 36, now) ||
@@ -105,14 +143,10 @@ export class Accounts {
       this.#names.set(id, key)
       account = { salt, hash: bytes.toString('hex') }
       this.#owners.set(key, account)
-    } else if (!account || this.#names.get(id) !== key || !timingSafeEqual(bytes, Buffer.from(account.hash, 'hex'))) {
+    } else if (!account || this.#names.get(id) !== key || this.#owners.get(key) !== account || !matches(bytes,account)) {
       return { error: BAD }
     }
     this.#attempts.delete('name:' + id)
-    const session = secret()
-    account.session = { hash: digest(session), until: Date.now() + 12 * 3600000 }
-    this.saves.touch()
-    this.saves.flush()
-    return { key, token: session, profile: this.records.get(key) }
+    return { key, token: this.#rotateSession(account), profile: this.records.get(key) }
   }
 }

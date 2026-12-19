@@ -55,7 +55,7 @@ export function createGateway(world) {
     const address = process.env.NODE_ENV === 'production' && req.socket.remoteAddress === '127.0.0.1' ?
       req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress
     let encode = encoder(false)
-    let signingIn = false
+    let signingIn = false, changingPassword = false
     let peer
     let budget = 120
     let last = performance.now()
@@ -95,6 +95,15 @@ export function createGateway(world) {
           send({ type: 'denied', text: '登录服务暂时不可用，请稍后再试。' })
           ws.close(1011, 'unable to sign in')
         }
+      } else if (msg.type === 'changePassword') {
+        if (changingPassword) return
+        changingPassword = true
+        try {
+          const result = await world.changePassword(peer, msg)
+          send({ type: 'passwordResult', ...result })
+        } catch {
+          send({ type: 'passwordResult', error: '暂时无法保存新密码，请稍后再试。' })
+        } finally { changingPassword = false }
       } else if (msg.type === 'ping') {
         send({ type: 'pong', t: Number(msg.t) || 0 })
       } else {

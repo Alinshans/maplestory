@@ -86,3 +86,37 @@ test('unauthenticated clients cannot enter the world or recover profiles with pr
   assert.ok((await world.authenticate({ ...credentials, job: 5 })).error)
   assert.equal(world.size, 0)
 })
+
+test('password update requires the current password, keeps one save, rotates reconnect credentials and survives restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'childhood-change-'))
+  t.after(() => rmSync(dir,{ recursive: true, force: true }))
+  const w = new World(new Saves(dir))
+  const save = await w.authenticate(credentials)
+  const player = w.join(save,() => {},() => {})
+  player.profile.coins = 321
+  const request = { current: credentials.password, next: 'local-only-next-password' }
+  assert.ok((await w.changePassword(player,{ ...request, current: 'incorrect-test-password' })).error)
+  assert.ok((await w.changePassword(player,{ ...request, next: 'short' })).error)
+  const changed = await w.changePassword(player,request)
+  assert.ok(changed.token && changed.token !== save.token)
+  const body = readFileSync(join(dir,'players.json'),'utf8')
+  assert.ok(!body.includes(request.current) && !body.includes(request.next) && !body.includes(changed.token))
+  const restored = new World(new Saves(dir))
+  assert.ok((await restored.authenticate({ ...credentials, mode: 'login' })).error)
+  const resume = { mode: 'resume', name: credentials.name, protocol: 4 }
+  assert.ok((await restored.authenticate({ ...resume, token: save.token })).error)
+  assert.equal((await restored.authenticate({ ...resume, token: changed.token })).profile.coins,321)
+  const fresh = await restored.authenticate({ ...credentials, mode: 'login', password: request.next })
+  assert.equal(fresh.key,save.key)
+  assert.equal(fresh.profile.coins,321)
+})
+
+test('closing the original session cancels a pending password change', async () => {
+  const w = new World()
+  const save = await w.authenticate(credentials)
+  const p = w.join(save,() => {},() => {})
+  const pending = w.changePassword(p,{ current: credentials.password, next: 'local-only-new-password' })
+  w.leave(p)
+  assert.ok((await pending).error)
+  assert.equal((await w.authenticate({ ...credentials, mode: 'login' })).key,save.key)
+})
