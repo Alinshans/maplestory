@@ -1,0 +1,9 @@
+node_modules/
+data/
+.artwork/
+.tmp/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+.env
