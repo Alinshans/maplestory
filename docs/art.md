@@ -194,3 +194,43 @@ Row ONE: large gleaming silver broadsword with fire orange hilt and no other wea
 Row TWO: a pirate's gold & bronze flintlock pistol facing right ; silver winged steel shield with sapphire ; brilliant emerald healer's cross with leaves ; three golden rays descending from the sky in an angled series of strikes.
 Row THREE: radiant star-shaped blue and gold sun nova ; spectacular flaming ruby spinning axe ; three parallel green arrows ; electric violet thunderbolt with ice crystals.
 Row FOUR: ninja shuriken with purple tail ; blazing black cannonball with orange sparks ; ornate great golden winged sword pointing down ; enormous dark red skull crowned in gold with curling horns. No paper, no scene. Genuine transparency.
+
+## [public/art/capital.webp](../public/art/capital.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: Inside Windchime City on a sparkling summer morning. Looking from the local post office plaza over colorful European fantasy town houses, creamy white plaster, bright terracotta red tiles, timber beams, sky blue flags. A beautiful red-roofed ivory bell tower to the right of center with gleaming brass bell, a giant gold clock and a blue pennant, surrounded by spires and green trees. On the left, little houses with flower boxes above a two-level aqueduct of pale stone. Faraway cascading waterfalls pouring into a turquoise canal lined by wisteria trees. Curving strings of bunting across each upper corner, doves in the middle distance. Puffy buttery sunshine-lit cumulus clouds and brilliant cerulean blue sky with dramatic shafts of light. Magical hub of an inviting, prosperous and peaceful little world.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.
+
+## [public/art/wildlife.webp](../public/art/wildlife.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Original detailed Japanese pixel art fantasy RPG game sprite atlas. Square image, exact 4 by 4 equal cells, 16 different small cute chubby monster sprites standing isolated on completely transparent background. One character per equal square cell, centered, same visual size about 80% of each cell, with wide transparent margins. Whole creatures visible including feet, tails, horns. Strong chunky almost black outlines, bright rich colors, crisp pixel clusters, large expressive eyes and playful character. Side-view turned slightly towards us, looking LEFT. Tiny limbs, compact shapes, readable at 55px. No floor shadow, no props around, no letters, no gridlines, no background, no tiles.
+Top row 4 grounded monsters from left: an orange-brown acorn creature with leaf hat and boots; a cream puffball rabbit with a small pink flower; a lime frog in a green hood; a round blue snail carrying a spiral seashell cottage.
+Second row from left: a bright orange squirrel with a big striped cinnamon tail; a red forest boar piglet with gold tusks; a turquoise jellyfish with shiny forehead star; a red hermit crab wearing a golden shell.
+Third row: a chubby little purple sea-dragon on tiny feet; a green one-eyed clockwork bot; a little animated suit of gold and cobalt knight armor with red plume; a mischievous coal-black fireball imp with glowing orange ears.
+Bottom row: a round white yeti with pale blue horn tips; a teal arctic fox with an icy gem; a lilac flying wisp spirit with two small bat wings; a purple-black mini dragon with silver horns and cherries of red fire on its wings. All original creatures, charming and well separated. Real alpha transparency.
+
+## [public/art/guardians.webp](../public/art/guardians.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Square sprite atlas. Exactly FOUR marvelous large boss monsters for a completely original colorful cute fantasy 2D side scrolling action RPG. 2x2 grid, one entire single majestic fantasy creature dead center of each equal quadrant, shown full body facing to the LEFT in lively alert battle ready poses, slight three-quarter angle but primarily side view. Beautiful confident, lovingly crafted premium Japanese 16-bit pixel art with heavy clean dark stepped pixel outlines, very sharp vibrant highlights, intricate facets, powerful readable shapes, no blurring. Each monster fully contained within its own cell with generous clear space between sprites, NO overlap, generous empty margins. True transparent background, no shadows on floor, no floor shapes, no platform, no grid, no text, no marks.
+TOP LEFT: magical huge mighty forest stag, thick cream mane, muscular chestnut body, ornate huge glowing branching golden antlers decorated with red maple-colored foliage, hooves and broad sage green leafy shoulder armor. Regal king of the woods.
+TOP RIGHT: enormous ocean king crab, massive scarlet pincers raised, pale turquoise and coral red spiky shell, gleaming gold seafarer crown and blue anchor crest. Angry expression.
+BOTTOM LEFT: giant walking volcanic bronze and obsidian golem with stout blocky fists, enormous lava core, one yellow glowing eye, bright hot orange liquid lava showing in cracks, brass gear joints and forge chimney on back.
+BOTTOM RIGHT: royal black and midnight violet-scaled western adult dragon, powerful large chin and red eyes, gold crown horns, large broad dark wings with crimson membranes partly raised and two strong claws, tail curled behind. Keep the feet aligned along the bottom of each quadrant. All details entirely inside each quadrant. Transparent.
+
+## [public/art/supplies.webp](../public/art/supplies.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. SQUARE atlas of 16 individual perfectly separated PIXEL ART inventory items for an original charming fantasy side scrolling JRPG. Transparent background. Same visual weight per item, very clear at 40px. Heavy crisp stepped dark keylines, bright dramatic highlights with sharp pixels. EXACT regular FOUR columns by FOUR rows. Each item within its own cell with completely empty transparent gutters all around. No background shadow, no border, no frame, no gridlines, no letters or numbers. One single item per cell.
+Row 1 from left to right: silver knight helmet with bright crimson crest; two soft leather gloves with golden cuffs; lush green leaf; fluffy fluffy cream-white feather.
+Row 2: curved sharp ivory monster claw; red and white striped fox tail; shimmering turquoise jelly droplet; shiny spiral seashell.
+Row 3: emerald dragon scale; small intricate brass gear; glowing red and orange ember rock; spiky sky blue ice crystal.
+Row 4: royal golden branching antler with three crimson leaves; a large red crab pincher with golden band; intricate glowing orange lava furnace core inside brass cage; purple dragon wing.
+Adorable, juicy and high contrast. Genuine isolated alpha transparency.
