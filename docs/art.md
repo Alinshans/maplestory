@@ -340,3 +340,55 @@ Row 4: running full stride RIGHT foot forward, foot lands, passing pose with oth
 Row 5: ranged combat wind-up. Grip wand, lift wand high, lean back to charge, point wand forward.
 Row 6: release by sweeping the wand forward and aiming its tip toward the right to cast a spell, deep follow-through, recovering, return to idle.
 Every pose is distinct. Four characters in each row. Six rows.
+
+## [public/art/hero-rogue.webp](../public/art/hero-rogue.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Portrait 2:3 game sprite sheet on fully TRANSPARENT background. Use image 1 as exact original adventurer reference. Image 2 is the reference ONLY for the precise four column by six row layout, identical scale of bodies, and cell spacing. Preserve the cute chibi face, brown tousled hair, gold goggles, red scarf, navy coat with golden trim, brown boots. Replace the equipment in both references. Change class to shadow rogue wielding two short, dark violet crescent kunai, one per hand. No sword. Same weapon visible and recognizable in EVERY single cell. Export an actual sheet of SEPARATE sprites for a side-scrolling 2D pixel-art game. EXACTLY 24 full-body sprites. Precisely FOUR columns by SIX rows in a strict invisible square grid. All 24 characters face RIGHT. Center each in its own square with clear transparent padding. No part of any figure should touch adjacent figures, or reach the edge of the picture. Big head, crisp dark plum outlines, confident block pixel shading, bright clean highlights. Keep identical proportions, size, and character in every frame, including weapon, clothing and hair. NO floor, no checkerboard, no labels or letters, no numbers, no borders or grid lines, no shadows or icons, no magic effects, no muzzle flash, no detached objects.
+Row 1: relaxed idle, idle blinking, begin jumping with bent knees, jump up.
+Row 2: jumping with raised knee, airborne at apex, falling with spread legs, landing crouch.
+Row 3: running full stride left foot forward, front foot lands, passing pose with bent knee, spring forward.
+Row 4: running full stride RIGHT foot forward, foot lands, passing pose with other knee bent, spring forward. These two rows form a fluid 8-frame running cycle.
+Row 5: ranged combat wind-up. Crouch in stance, wind up, draw one arm back, begin throwing toward the right.
+Row 6: release by throwing a purple kunai toward the right with an extended arm, deep follow-through, recovering, return to idle.
+Every pose is distinct. Four characters in each row. Six rows.
+
+## [public/art/ranger-rogue.webp](../public/art/ranger-rogue.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Portrait 2:3 game sprite sheet on fully TRANSPARENT background. Use image 1 as exact original adventurer reference. Image 2 is the reference ONLY for the precise four column by six row layout, identical scale of bodies, and cell spacing. Preserve the cute chibi face, high purple ponytail, gold hair ribbon, purple eyes, blue scarf, navy tunic with golden trim and brown boots. Replace the equipment in both references. Change class to shadow rogue wielding two short, dark violet crescent kunai, one per hand. No sword. Same weapon visible and recognizable in EVERY single cell. Export an actual sheet of SEPARATE sprites for a side-scrolling 2D pixel-art game. EXACTLY 24 full-body sprites. Precisely FOUR columns by SIX rows in a strict invisible square grid. All 24 characters face RIGHT. Center each in its own square with clear transparent padding. No part of any figure should touch adjacent figures, or reach the edge of the picture. Big head, crisp dark plum outlines, confident block pixel shading, bright clean highlights. Keep identical proportions, size, and character in every frame, including weapon, clothing and hair. NO floor, no checkerboard, no labels or letters, no numbers, no borders or grid lines, no shadows or icons, no magic effects, no muzzle flash, no detached objects.
+Row 1: relaxed idle, idle blinking, begin jumping with bent knees, jump up.
+Row 2: jumping with raised knee, airborne at apex, falling with spread legs, landing crouch.
+Row 3: running full stride left foot forward, front foot lands, passing pose with bent knee, spring forward.
+Row 4: running full stride RIGHT foot forward, foot lands, passing pose with other knee bent, spring forward. These two rows form a fluid 8-frame running cycle.
+Row 5: ranged combat wind-up. Crouch in stance, wind up, draw one arm back, begin throwing toward the right.
+Row 6: release by throwing a purple kunai toward the right with an extended arm, deep follow-through, recovering, return to idle.
+Every pose is distinct. Four characters in each row. Six rows.
+
+## [public/art/hero-pirate.webp](../public/art/hero-pirate.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Portrait 2:3 game sprite sheet on fully TRANSPARENT background. Use image 1 as exact original adventurer reference. Image 2 is the reference ONLY for the precise four column by six row layout, identical scale of bodies, and cell spacing. Preserve the cute chibi face, brown tousled hair, gold goggles, red scarf, navy coat with golden trim, brown boots. Replace the equipment in both references. Change class to sky pirate with a small ornate brass and dark wooden flintlock pistol. No sword. Same weapon visible and recognizable in EVERY single cell. Export an actual sheet of SEPARATE sprites for a side-scrolling 2D pixel-art game. EXACTLY 24 full-body sprites. Precisely FOUR columns by SIX rows in a strict invisible square grid. All 24 characters face RIGHT. Center each in its own square with clear transparent padding. No part of any figure should touch adjacent figures, or reach the edge of the picture. Big head, crisp dark plum outlines, confident block pixel shading, bright clean highlights. Keep identical proportions, size, and character in every frame, including weapon, clothing and hair. NO floor, no checkerboard, no labels or letters, no numbers, no borders or grid lines, no shadows or icons, no magic effects, no muzzle flash, no detached objects.
+Row 1: relaxed idle, idle blinking, begin jumping with bent knees, jump up.
+Row 2: jumping with raised knee, airborne at apex, falling with spread legs, landing crouch.
+Row 3: running full stride left foot forward, front foot lands, passing pose with bent knee, spring forward.
+Row 4: running full stride RIGHT foot forward, foot lands, passing pose with other knee bent, spring forward. These two rows form a fluid 8-frame running cycle.
+Row 5: ranged combat wind-up. Grip pistol, lift pistol, take aim, aim straight to the right.
+Row 6: release by aim and fire the brass pistol toward the right, then slight recoil, deep follow-through, recovering, return to idle.
+Every pose is distinct. Four characters in each row. Six rows.
+
+## [public/art/ranger-pirate.webp](../public/art/ranger-pirate.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Portrait 2:3 game sprite sheet on fully TRANSPARENT background. Use image 1 as exact original adventurer reference. Image 2 is the reference ONLY for the precise four column by six row layout, identical scale of bodies, and cell spacing. Preserve the cute chibi face, high purple ponytail, gold hair ribbon, purple eyes, blue scarf, navy tunic with golden trim and brown boots. Replace the equipment in both references. Change class to sky pirate with a small ornate brass and dark wooden flintlock pistol. No sword. Same weapon visible and recognizable in EVERY single cell. Export an actual sheet of SEPARATE sprites for a side-scrolling 2D pixel-art game. EXACTLY 24 full-body sprites. Precisely FOUR columns by SIX rows in a strict invisible square grid. All 24 characters face RIGHT. Center each in its own square with clear transparent padding. No part of any figure should touch adjacent figures, or reach the edge of the picture. Big head, crisp dark plum outlines, confident block pixel shading, bright clean highlights. Keep identical proportions, size, and character in every frame, including weapon, clothing and hair. NO floor, no checkerboard, no labels or letters, no numbers, no borders or grid lines, no shadows or icons, no magic effects, no muzzle flash, no detached objects.
+Row 1: relaxed idle, idle blinking, begin jumping with bent knees, jump up.
+Row 2: jumping with raised knee, airborne at apex, falling with spread legs, landing crouch.
+Row 3: running full stride left foot forward, front foot lands, passing pose with bent knee, spring forward.
+Row 4: running full stride RIGHT foot forward, foot lands, passing pose with other knee bent, spring forward. These two rows form a fluid 8-frame running cycle.
+Row 5: ranged combat wind-up. Grip pistol, lift pistol, take aim, aim straight to the right.
+Row 6: release by aim and fire the brass pistol toward the right, then slight recoil, deep follow-through, recovering, return to idle.
+Every pose is distinct. Four characters in each row. Six rows.
