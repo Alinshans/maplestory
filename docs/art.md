@@ -1,0 +1,111 @@
+# 美术资源与生成记录
+
+所有插画、图标和角色帧均为本项目通过内置 imagegen 工具生成。下列提示词对应游戏使用的原始图像，以 WebP 格式打包。图集由浏览器按坐标读取，地形碰撞与角色动作由代码驱动。
+
+## [public/art/meadow.webp](../public/art/meadow.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: background panorama for a lovingly hand-crafted ORIGINAL side-scrolling 2D pixel-art fantasy action RPG. Make a wide 16:9 illustration, edge to edge, no interface, no text, no characters, no frame.
+Subject: A bright breezy morning in the Windbell Valley in summer, looking out over the treetops toward a faraway, enchanting walled hill town of slender white towers with vermilion shingle spires, a big cream windmill on a green hill on the right, a stone viaduct, a distant thread of waterfall. Sparkling turquoise river, lush rolling foliage at the bottom. A small whimsical red striped hot air balloon off center high in the sky floating between dreamy distant floating islands. Huge wonderful sculpted cumulus clouds in luminous buttery white with lavender and pale blue shadows, swallows, soft sunbeams, mint atmospheric perspective against an intense clear cerulean-to-aquamarine blue sky. A few leafy green boughs cascade from upper left and upper right framing the very edges only. Airy and inviting, a nostalgic childhood summer day.
+Composition: All scenery is in the DISTANCE behind play area. Open vista, horizon about 62% down, cluster of distant fantasy towers a little left of center, windmill at 72% across. Bottom 25% is treetops and valley. Absolutely no foreground platforms or floor, no close-up house, no HUD, no type.
+Style: Gorgeous premium Japanese 2D pixel game environment, confident deliberate visible little square pixel clusters, fine 16-bit detail with exquisite lighting, candy colors, magical and optimistic, authentic pixel art with clearly stepped pixel edges and restrained texturing, painterly color composition. Not vector, not photorealistic, no heavy black outlines or grain.
+
+## [public/art/autumn.webp](../public/art/autumn.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: Wide 16:9 background panorama for a lovingly hand-crafted ORIGINAL side-scrolling 2D pixel-art fantasy action RPG. Edge to edge, no interface, no text, no characters, no frame. Enchanting airy woodland ravine at the golden end of a long summer. Looking out over a forest of red, tangerine and golden autumn maple and oak trees, a chain of painted hanging wooden bridges, tiny treehouse cottages with teal roofs, a great aquamarine waterfall in the distance at center, an old abandoned stone arch over the river. One immense tree trunk along left edge, branches of red and yellow autumn leaves at upper edges. A bright beautiful sky with sculpted fluffy peach and pink cumulus and cyan open sky over the ravine. Sunbeams filtering through canopy. Turquoise pools of water and glowing orange foliage at bottom. Bright red leaves aloft on the breeze. Magical, uplifting, warm afternoon sunshine with violet shadows.
+Composition: DISTANT landscape behind play area. Open vista at center. No foreground platforms or floor, no HUD, no type. 
+Style: Gorgeous premium Japanese 2D pixel game environment, confident deliberate visible little square pixel clusters, fine 16-bit detail with exquisite lighting, candy colors, magical and optimistic, authentic pixel art with clearly stepped pixel edges and restrained texturing, painterly color composition. Not vector, not photorealistic, no heavy black outlines or grain.
+
+## [public/art/harbor.webp](../public/art/harbor.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: Wide 16:9 background panorama for a lovingly hand-crafted ORIGINAL side-scrolling 2D pixel-art fantasy action RPG. Edge to edge, no interface, no text, no characters, no frame. A stunning seaside harbor at blue hour, right after sunset. Beyond the twinkling turquoise water, a fantasy storybook seaport town on both sides of a bay. On the left and right cozy cottages with blue, coral and mauve tile roofs and bright golden windows, a tall old red and cream striped lighthouse casting a beam across the sky at left third, tall white sail galleons with pennants at anchor on right, distant blue mountainous islands. The sun has just set beyond the horizon. Brilliant peach, magenta and lavender fluffy rose-tinted clouds along the horizon blend upwards into deep sapphire starry sky and a glowing crescent moon. A few tiny warm sky lanterns. Whimsical and adventurous, atmosphere of an unforgettable summer evening with friends. 
+Composition: DISTANT landscape behind play area. Open vista. Horizon at 58 percent. No close foreground platforms or floor, no HUD, no type. 
+Style: Gorgeous premium Japanese 2D pixel game environment, confident deliberate visible little square pixel clusters, fine 16-bit detail with exquisite lighting, candy colors, magical and optimistic, authentic pixel art with clearly stepped pixel edges and restrained texturing, painterly color composition. Not vector, not photorealistic, no heavy black outlines or grain.
+
+## [public/art/tower.webp](../public/art/tower.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: Wide 16:9 background panorama for a lovingly hand-crafted ORIGINAL side-scrolling 2D pixel-art fantasy action RPG. Edge to edge, no interface, no text, no characters, no frame. Interior of an immense celestial astronomical clocktower observatory. Fantastical ornate soaring stone arches with large intricate brass clockwork gears and chains to left and right, a gigantic half-transparent clock face with Roman numerals and delicate gilded hands backlit by a magical purple sky, deep blue and turquoise stardust with a luminous arc of Milky Way stars, open air through the middle and layers of distant impossibly tall white spires with lapis roofs emerging above soft clouds, tiny golden orbs of warm light. Rich blue violet shadows and gold glints. Mesmerizing and magical, a beautiful nostalgic night of stars. 
+Composition: DISTANT landscape behind play area. Open vista. No close foreground platforms or floor, no HUD, no type. 
+Style: Gorgeous premium Japanese 2D pixel game environment, confident deliberate visible little square pixel clusters, fine 16-bit detail with exquisite lighting, fantasy colors, authentic pixel art with clearly stepped pixel edges and restrained texturing, painterly color composition. Not vector, not photorealistic, no heavy black outlines or grain.
+
+## [public/art/throne.webp](../public/art/throne.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: Wide 16:9 background panorama for a lovingly hand-crafted ORIGINAL side-scrolling 2D pixel-art fantasy action RPG. Edge to edge, no interface, no text, no characters, no frame. Final royal hall of the lost clocks at dawn. A huge cracked pointed-arch gothic stained-glass circular window containing an eclipse, spectacular massive radiant black sun with coral pink and gold corona above floating dark ruins and a sea of plum clouds. Symmetric tall elegant obsidian columns with gold trimming to left and right, burgundy tattered hanging banners, ghostly blue-flame braziers and crystal shards. In the distance a sliver of warm golden sunrise at the lower horizon. Mysterious and charged, high stakes, deep navy blue-violet shadows and red-violet highlights. 
+Composition: DISTANT landscape behind play area. Open area in center at bottom behind final boss. No foreground platforms or floor, no HUD, no type. 
+Style: Gorgeous premium Japanese 2D pixel game environment, confident deliberate visible little square pixel clusters, fine 16-bit detail with exquisite lighting, fantasy colors, authentic pixel art with clearly stepped pixel edges and restrained texturing, painterly color composition. Not vector, not photorealistic, no heavy black outlines or grain.
+
+## [public/art/terrain.webp](../public/art/terrain.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Asset type: crisp pixel art platformer terrain on genuine transparent background, for a side scrolling original 2D game at high noon. Wide landscape 3:2 game asset sheet with THREE SEPARATE horizontal terrain strips stacked one above the other, ample transparent spacing around each, no shadows, no sky, no scenery background, no characters, no interface, no text. Straight-on side view only. TRUE PIXEL ART with stepped edges, vivid summer sunlight highlighting chunky bright chartreuse grass, emerald shade, chestnut brown sandstone clods with warm caramel highlights, small wild daisies and coral poppies in grass and trailing ivy vines. Hand placed beautiful pixels like a premium Japanese pixel RPG, clear bold readable shapes with fine detail and dark outline.
+TOP THIRD: one long RECTANGULAR strip of ground cross-section EXTENDING ALL THE WAY FROM LEFT EDGE TO RIGHT EDGE, seamlessly tileable horizontally. Perfectly flat thick turf and beneath it a thick layer of solid warm dark rocky earth. No taper. Top edge tufted with little flowers. Bottom edge straight.
+MIDDLE THIRD: one long floating platform island, isolated, about 6 times as wide as it is tall. Very flat horizontal bright thick grassy turf top, underneath chunky earthen block stones, a few hanging ivy tendrils and jagged dangling rocks. Ends fully visible and vertical, bottom uneven. Leave clear space on left and right.
+BOTTOM THIRD: two SHORTER separate floating islands, same style, flat walkable grassy tops and chiseled dangling rock underside, little small flowers. Both fully visible.
+No perspective. Keep the pieces completely separate on transparent background.
+
+## [public/art/stone.webp](../public/art/stone.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Asset type: crisp pixel art platformer terrain on genuine transparent background, for a side scrolling original 2D game in a celestial observatory. Wide landscape 3:2 game asset sheet with THREE SEPARATE horizontal terrain strips stacked one above the other, ample transparent spacing around each, no drop shadows, no sky, no scenery background, no characters, no interface, no text. Straight-on side view only. TRUE PIXEL ART with stepped edges, midnight slate blue gothic castle stone bricks, pale blue tile walkable tops, gold brass decorative trims and diamond motifs, luminous sapphire and amethyst crystals. Hand placed beautiful pixels like a premium Japanese pixel RPG, clear bold readable shapes with fine detail and dark outline.
+TOP THIRD: one long RECTANGULAR strip of ground cross-section EXTENDING ALL THE WAY FROM LEFT EDGE TO RIGHT EDGE, seamlessly tileable horizontally. Perfectly flat horizontal walkable pale blue rim with gold stripe and beneath it a thick layer of solid midnight blue and purple stone blocks with arches and occasional inset violet crystals. No taper. Bottom edge straight.
+MIDDLE THIRD: one long flying platform, isolated, about 6 times as wide as it is tall. Very flat horizontal light blue tiled top, underneath chunky ornate stone, glowing amethyst in the center, a few hanging chains and shards. Ends fully visible and vertical, bottom uneven. Leave clear space on left and right.
+BOTTOM THIRD: two SHORTER separate flying platforms, same style, flat walkable tiled tops and blocks with chains and crystals underneath. Both fully visible.
+No perspective. Keep the pieces completely separate on transparent background.
+
+## [public/art/cottage.webp](../public/art/cottage.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Transparent cutout of one charming forest post office in a tree for the foreground of a sunny 2D fantasy pixel art side-scrolling platform game. Detailed hand made pixel art with crisp stepped clusters, charming and chubby, dark outlines, luminous joyful summer palette. Straight-on front elevation, slight 3/4. Huge gnarled old oak tree, lush cascading rounded canopies in bright lime, gold sunshine and emerald shadows. Tiny quaint country cottage nestled in its massive trunk with curved vermilion red shingle roof, cream stucco walls and timber framing, round blue window, arched wood door, worn stone steps, copper bell, fluttering blue pennant with white star, little postal envelope plaque and a few colorful hanging triangular bunting flags. A red little postbox and a rustic low picket fence. Daisies and wildflowers, ivy. The building is to the RIGHT against the tree on the left. Snug whimsical inviting fantasy, clean graphic read at small scale. Slightly wider than it is tall. Full object from treetop to roots with padding. Base is flat, aligned straight horizontal across the bottom for platform. Genuine transparent background. Only this single self-contained pixel asset, no scene behind, no ground plane, no text, no lettering, no floating islands, no characters, no UI.
+
+## [public/art/hero.webp](../public/art/hero.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Production game asset. Make a SQUARE 3 by 3 frame PIXEL ART animation sprite sheet with genuine transparent background, nine separate sprites of exactly the SAME adorable original chibi wind courier hero. Each sprite precisely centered in one equal square cell, no grid lines. Each sprite fits with generous transparent padding and NO OVERLAP. Entire character fully visible from head to boots. No text, no shadow, no UI, no trail effects, no ground.
+Character design: an expressive anime boy hero, HUGE head and small body, 2 heads tall, big bright dark brown anime eyes with white catchlights, rosy cheeks, wild tousled dark chestnut hair with chunky shining golden brown fringe, brass goggles with turquoise glass sitting up on top of hair, bright fluttering tomato-red scarf to the left, ivory and ocean teal blue travel jacket, brown leather gloves, boots. In right hand a short chunky silver crystal sword, gold crossguard, blue highlight, held angled to the right. Adorable adventurous expression. Every pose faces towards the RIGHT, slight three-quarter view, both eyes visible. 2D platformer side view.
+Layout exactly THREE columns and THREE rows, consistent size:
+Top row: 1 relaxed standing with sword low, 2 same standing slightly bobbing with eyes CLOSED blinking, 3 midair jumping up knees up.
+Middle row: 1 running right long stride left leg forward, 2 running right midstep, 3 running right long stride right leg forward. Scarf streams behind.
+Bottom row: 1 sword attack windup blade raised over shoulder, 2 sword slash leaning forward extended blade horizontal to RIGHT, 3 landing crouch sword swept low to right.
+Style: Polished console 2D JRPG pixel art, charming very detailed hand placed pixel clusters, strong dark plum silhouette pixel outline, crisp edges, limited bright saturated palette, each sprite readable at 80 x 80. Deliver ONLY the isolated sprites on transparency.
+
+## [public/art/creatures.webp](../public/art/creatures.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Square 3 by 3 game sprite atlas of NINE different pixel art characters for an original 2D side-scrolling bright anime action RPG. Genuinely transparent background. Three perfectly aligned evenly spaced columns and three rows, one full sprite centered in each equal square cell, empty gutters. No overlap, no drop shadow, no floor, no grid lines, no text or UI. All are short and round, big sparkling eyes, little faces, chubby silhouettes, tiny feet. Dark plum pixel outlines, saturated candy colors, chunky light and shadow, crisp stair stepped pixels, very high quality detailed Japanese pixel art, readable when small. Side view facing LEFT with a slight 3/4 turn showing both eyes. All around the same scale.
+Row 1: a very cute apple-green round fluffy critter like a dumpling with two little sprout leaves and a tiny yellow flower growing from its head and rosy cheeks ; the SAME green sprout critter squishing down and blinking ; the SAME green sprout critter springing up with feet spread and surprised happy mouth.
+Row 2: a round orange-red baby fox with two tails and a maple-colored oak leaf on its head ; an adorable cyan round water spirit wearing a sailor hat with tiny blue fins ; a round violet night bat with little moon horns, wings extended, and mischievous glowing yellow eyes.
+Row 3: chibi friendly girl postal clerk NPC with a huge round red beret decorated with a feather, blond braids, holding a white letter, boots, cream dress with green capelet, facing RIGHT ; little white flying cat spirit with golden wings and tiny bell ; teal owl mailman NPC with a satchel and a postman's navy blue round cap.
+Isolated cutouts on transparency, full bodies from head to feet.
+
+## [public/art/icons.webp](../public/art/icons.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. SQUARE 4 by 4 game icon atlas of exactly SIXTEEN gorgeous tiny vivid high contrast PIXEL ART item icons for an original 2D bright anime fantasy RPG. Each is a standalone bold saturated inventory or skill sprite against pure genuine TRANSPARENCY, no background tiles behind icons. Very precise regular grid of 4 equal cells across and 4 down, one full isolated object in each cell, dead center, empty padding all around. No outlines of grid, no text, no border, no interface. Beautiful crisp dark navy-brown pixel outlines, dramatic highlights, clear shapes and facets, slightly exaggerated chibi proportions, high-end pixel JRPG. Legible at 40px! 
+Row ONE, left to right: a silver sword with gold hilt in a powerful diagonal bright cyan crescent slash ; a turquoise triple whirlwind magic gust ; a blazing orange blazing yellow meteor fireball with a long fire trail ; a single luminous white wing with blue speed lines.
+Row TWO: round glass bottle of ruby red healing potion with cork ; round glass bottle of sapphire blue mana potion with cork ; shiny round gold star stamped coin ; winged golden brass bell with red bow.
+Row THREE: a plump caramel brown leather travel backpack with buckles ; an open cream quest book with red ribbon bookmark ; a folded parchment treasure map with little red location pin ; two different adorable smiling chibi heads together representing friends.
+Row FOUR: crossed steel swords ; blue regal adventurer chestplate armor with gold trims ; pair of leather boots with winged cuffs ; a brilliant purple gemstone amulet on a gold chain.
+True transparent cutouts.
+
+## [public/art/moxian.webp](../public/art/moxian.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. A wide landscape single-row SPRITE SHEET, three evenly spaced separate poses of the SAME completely original fantasy RPG final boss creature on a genuinely transparent background. Gorgeous bright saturated, extremely detailed Japanese console pixel art, fine dark outlines with crisp stepped edges. Enchanting but powerful enemy in side-view 2D game. Three separate fully visible self-contained sprites, all centered in their own third of the sheet. Ample blank space between. No overlap, no shadows or effects outside body, no words, no scenery, no grid, no other characters.
+Original creature: a colossal regal clockwork OWL sorcerer floating, with a broad feathered body of midnight indigo and purple, celestial brass armor with engraved gold crescent decorations, blazing amber eyes behind a golden beak mask, elegant curved ear tufts, a clock face on the belly, small golden talons. Carries a huge magic conductor's baton in one wing, topped with a levitating turquoise crystal. No human body, no hood. Facing slightly to the LEFT. Large bold silhouette, aesthetic, premium game boss. 
+LEFT THIRD stationary first pose, wings tucked, glowing amber eyes, closed beak. MIDDLE THIRD same character with wings raised and beak open summoning a spell above its head, glowing cyan crystal. RIGHT THIRD same character becomes enraged, luminous pink cracks, bright magenta eyes, wings open, red-violet crystal. All sprites entirely in frame. Aspect ratio 3:1 wide.
