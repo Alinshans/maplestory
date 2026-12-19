@@ -1,0 +1,23 @@
+[Unit]
+Description=MapleStory - Childhood multiplayer world
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=maplestory
+StateDirectoryMode=0700
+WorkingDirectory=/opt/maplestory/current
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3176 DATA_DIR=/var/lib/maplestory
+ExecStart=/usr/bin/node server/main.js
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=12s
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
