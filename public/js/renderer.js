@@ -5,36 +5,17 @@ import { backdrop, landscape, ambience, minimap } from './scenery.js'
 import { Effects, danger } from './effects.js'
 import { Prediction, SnapshotBuffer } from './netcode.js'
 
-const runCycle = [3, 4, 5, 4]
+import { Animation, drawActor } from './animation.js'
 
-function player(c, p, mine, t, now, speech, zone) {
+function player(c, p, mine, t, now, speech, zone, animation, attackStart, tagShift) {
   const { x, y } = p
-  const swing = Math.max(0, now - (p.attackStart ?? 0))
-  const running = p.moving && !p.air
-  let index = 0
-  if (p.dead || p.dash) index = 8
-  else if (p.action) index = swing < 58 ? 6 : swing < 195 ? 7 : 8
-  else if (p.air && !p.ladder) index = 2
-  else if (running || p.ladder) index = runCycle[Math.floor(t * 11) % 4]
-  else if (t % 3.7 < 0.14) index = 1
-  const h = [90, 90, 81, 84, 85, 84, 85, 84, 76][index]
-  const bob = index <= 1 ? Math.round(Math.cos(t * 3.4) * 1.4) : 0
-  const flipped = p.dir === -1
+  const pose = animation.pose(p, now, attackStart)
   if (!p.air) ellipse(c, x, y + 2, 32, 6, '#24172a56')
-  if (p.dash) {
-    for (let i = 3; i > 0; i--) {
-      c.globalAlpha = 0.45 / i
-      sprite(c, 'hero', 5, x - i * p.dir * 31, y, h, flipped)
-    }
-    c.globalAlpha = 1
-  }
-  if (p.dead) c.globalAlpha = 0.55
-  sprite(c, 'hero', index, x + (index === 7 ? 7 : -3) * p.dir, y + bob, h, flipped)
-  c.globalAlpha = 1
+  drawActor(c, p, pose, tagShift ? 0.55 : 1)
   const name = p.name
-  plaque(c, name, x, y + 18, mine ? '#ffffff' : '#91f4ff', mine ? 'rgba(23,35,55,.89)' : '#153852e6', 14)
+  plaque(c, name, x, y + 18 + tagShift, mine ? '#ffffff' : '#91f4ff', mine ? 'rgba(23,35,55,.89)' : '#153852e6', 14)
   if (mine) {
-    const fy = y - h - 14 + Math.sin(t * 4) * 2
+    const fy = y - 104 + Math.sin(t * 4) * 2
     for (const [dy, fill] of [[1.6, '#563a1b'], [0, '#ffde49']]) {
       c.beginPath()
       c.moveTo(x - 7, fy + dy - 4)
@@ -45,8 +26,8 @@ function player(c, p, mine, t, now, speech, zone) {
       c.fill()
     }
   } else if (zone === BOSS || p.hp < p.maxHp) {
-    box(c, x - 25, y + 31, 50, 5, 2, '#1c2130')
-    box(c, x - 24, y + 32, 48 * p.hp / p.maxHp, 3, 1, '#7ff473')
+    box(c, x - 25, y + 31 + tagShift, 50, 5, 2, '#1c2130')
+    box(c, x - 24, y + 32 + tagShift, 48 * p.hp / p.maxHp, 3, 1, '#7ff473')
   }
   if (speech && now - speech.start < 4700) {
     c.font = 'bold 14px ' + font
@@ -66,12 +47,21 @@ function monster(c, m, zone, t, targeted, names) {
   const frac = m.hp / stage.hp
   if (zone === BOSS) {
     const enraged = frac <= 0.5
-    const pose = enraged ? 2 : m.cast ? 1 : 0
-    const h = pose ? 305 : 259
     const y = m.y - 11 + 8 * Math.cos(t * 2.1)
     ellipse(c, m.x, m.y, 118, 12, '#170f24a0')
     glow(c, m.x, y - 130, 220, enraged ? '#ff217f88' : '#6d4cff77')
-    sprite(c, 'mage', pose, m.x, y, h, m.dir === 1)
+    if (enraged || !art.conductor?.complete) sprite(c, 'mage', enraged ? 2 : 1, m.x, y, 305, m.dir === 1)
+    else {
+      const flip = m.dir === 1
+      sprite(c, 'conductor', 0, m.x, y, 256, flip)
+      const cx = m.x + (flip ? -91 : 91)
+      const cy = y - 205
+      glow(c, cx, cy, (m.cast ? 112 : 55) + Math.cos(t * 6) * 7, '#33f4ffac')
+      if (m.cast) for (let i = 0; i < 7; i++) {
+        const a = t * 3 + i * Math.PI * 2 / 7
+        ellipse(c, cx + Math.cos(a) * 56, cy + Math.sin(a) * 56, 3, 3, '#aefaff')
+      }
+    }
     if (m.hit) glow(c, m.x, y - 100, 99, '#ffe5ae85')
     return
   }
@@ -109,6 +99,7 @@ export class Renderer {
     this.view = { left: 0, top: 0, w: 1280, h: 720 }
     this.speech = new Map()
     this.actions = new Map()
+    this.animations = new Map()
     this.lastPaint = 0
     this.fps = null
     this.frameCount = 0
@@ -146,6 +137,7 @@ export class Renderer {
       this.recenter = true
       this.fx.active = []
       this.actions.clear()
+      this.animations.clear()
       this.speech.clear()
       this.focus = null
       this.prediction.reset(data, self, time)
@@ -215,7 +207,7 @@ export class Renderer {
   play(e) {
     if (e.type === 'act' && ['gale', 'slash', 'meteor'].includes(e.key)) this.actions.set(e.id, performance.now())
     if (e.type === 'spell' || e.id === this.game.id || e.by === this.game.id) this.game.audio.play(e.key || e.type)
-    this.fx.add(e, this.next)
+    this.fx.add(e, this.next, this.game.id)
   }
 
   at(clientX, clientY) {
@@ -292,11 +284,23 @@ export class Renderer {
       }
       if (m.cast) danger(c, m, this.serverTime, stage.width)
     }
+    const seen = new Set()
+    const tags = [me]
     for (const p of [...players, me]) {
-      p.attackStart = this.actions.get(p.id)
-      p.action = now - p.attackStart < 285
-      player(c, p, p === me, t, now, this.speech.get(p.id), zone)
+      if (p.x < view.left - 180 || p.x > view.left + view.w + 180) continue
+      seen.add(p.id)
+      if (!this.animations.has(p.id)) this.animations.set(p.id, new Animation())
+      let tagShift = 0
+      if (p !== me) {
+        for (const prior of tags) {
+          if (Math.abs(p.x - prior.x) < 21 + (p.name.length + prior.name.length) * 7 &&
+              Math.abs(p.y - prior.y) < 27) tagShift += 31
+        }
+        tags.push(p)
+      }
+      player(c, p, p === me, t, now, this.speech.get(p.id), zone, this.animations.get(p.id), this.actions.get(p.id), tagShift)
     }
+    for (const id of this.animations.keys()) if (!seen.has(id)) this.animations.delete(id)
     fx.draw(c, now)
     if (this.focus?.kind === 'walk' && now - this.focus.start < 600) {
       const k = (now - this.focus.start) / 600

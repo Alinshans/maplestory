@@ -63,14 +63,15 @@ function meteor(c, t) {
 function effect(c, e, t) {
   c.save()
   c.translate(e.x, e.y)
-  c.globalAlpha = Math.min(1, (1 - t) * 3.2)
+  c.globalAlpha = Math.min(1, (1 - t) * 3.2) * (e.ally ? 0.64 : 1)
   if (e.type === 'hit' || e.type === 'hurt') {
     const hurt = e.type === 'hurt'
     c.translate(0, -e.height)
     burst(c, Math.min(1, t * 1.7), 64, hurt ? '#ff657d' : '#fffa97')
-    const size = (e.critical ? 34 : 25) * (1 + 0.3 * Math.sin(Math.min(1, t * 5) * Math.PI))
-    const color = hurt ? '#ff8291' : e.critical ? '#ffb539' : '#fff58a'
+    const size = (e.ally ? 18 : e.critical ? 34 : 25) * (1 + 0.3 * Math.sin(Math.min(1, t * 5) * Math.PI))
+    const color = hurt ? '#ff8291' : e.ally ? '#aeffff' : e.critical ? '#ffb539' : '#fff58a'
     const y = -20 - 68 * t
+    c.translate(e.lane, e.ally ? -37 : 0)
     c.rotate(-0.08)
     label(c, (e.critical ? '✦ ' : '') + e.damage, 0, y, size, color, '#4a2331', 1000)
     if (e.kill && t < 0.94) sprite(c, 'icons', 6, 32, 15 - 38 * Math.sin(t * Math.PI), 24)
@@ -87,10 +88,10 @@ function effect(c, e, t) {
     c.beginPath()
     c.ellipse(0, 56 - t * 130, r, 16, 0, 0, TAU)
     c.stroke()
-    label(c, '升级！ Lv.' + e.level, 0, -77 - t * 34, 23, '#ffed71', '#6a361b', 900)
+    if (!e.ally) label(c, '升级！ Lv.' + e.level, 0, -77 - t * 34, 23, '#ffed71', '#6a361b', 900)
   } else if (e.type === 'act') {
     c.scale(e.dir || 1, 1)
-    if (e.key === 'slash') slash(c, t, e.combo === 3)
+    if (e.key === 'slash') slash(c, Math.max(0, (t - 0.12) / 0.88), e.combo === 3)
     else if (e.key === 'gale') gale(c, t)
     else if (e.key === 'meteor') meteor(c, t)
     else if (e.key === 'dash') {
@@ -164,10 +165,13 @@ export class Effects {
   active = []
   shake = 0
 
-  add(event, frame) {
+  add(event, frame, selfId) {
+    const ally = event.type !== 'spell' && (event.by ?? event.id) !== selfId
+    let lane = 0
     let x = event.x ?? 0, y = event.y ?? 0, height = 47
     let life = 0.74
     if (event.type === 'level') {
+      this.active = this.active.filter(e => e.type !== 'level' || e.id !== event.id)
       const p = frame.players.find(p => p.id === event.id)
       if (!p) return
       x = p.x
@@ -175,9 +179,11 @@ export class Effects {
       life = 1.15
     } else if (event.type === 'hit') {
       if (frame.zone === 4) height = 172
-      if (event.critical || event.kill) this.shake = 3
+      const last = this.active.findLast(e => e.type === 'hit' && e.id === event.id && e.ally === ally)
+      lane = ally ? (last?.lane > 0 ? -56 : 56) : (last?.lane < 0 ? 28 : -18)
+      if (!ally && (event.critical || event.kill)) this.shake = 3
     } else if (event.type === 'hurt') {
-      this.shake = 5
+      if (!ally) this.shake = 5
       height = 88
     } else if (event.type === 'spell') {
       this.shake = 9
@@ -185,7 +191,7 @@ export class Effects {
     } else {
       life = { slash: 0.29, dash: 0.24, gale: 0.51, meteor: 0.76, jump: 0.3 }[event.key] || 0.65
     }
-    this.active.push({ ...event, x, y, life, height, start: performance.now() })
+    this.active.push({ ...event, x, y, life, height, lane, ally, start: performance.now() })
     if (this.active.length > 140) this.active.shift()
   }
 

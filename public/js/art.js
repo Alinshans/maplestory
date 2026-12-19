@@ -2,6 +2,7 @@ export const art = {}
 // Sprite rectangles stay in the original artboard coordinates. A client
 // with a previously cached, higher-density WebP can use the same layout.
 const boardWidths = { hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
+Object.assign(boardWidths, { conductor: 1254, run: 1774, strike: 1774, jump: 1774 })
 const frames = {
   // Source x, y, width, height in original sheets, trimmed to the feet.
   hero: [
@@ -9,6 +10,19 @@ const frames = {
     [15, 425, 379, 375], [435, 420, 375, 380], [857, 425, 383, 375],
     [5, 845, 378, 366], [416, 850, 419, 361], [845, 885, 390, 332],
   ],
+  run: [
+    [33,38,381,372], [481,39,376,371], [929,42,371,368], [1376,42,368,327],
+    [43,484,372,344], [481,485,376,369], [927,485,372,369], [1364,484,380,361],
+  ],
+  strike: [
+    [45,32,318,373], [492,32,328,370], [935,16,345,384], [1369,51,398,348],
+    [40,494,359,358], [481,524,360,330], [915,500,353,354], [1356,473,376,381],
+  ],
+  jump: [
+    [66,50,303,358], [518,24,291,374], [945,21,311,330], [1380,13,322,305],
+    [43,464,347,347], [495,466,335,372], [944,491,328,350], [1372,534,344,314],
+  ],
+  conductor: [[0,0,1254,1254]],
   creatures: [
     [41, 22, 334, 369], [434, 78, 349, 314], [844, 4, 373, 375],
     [0, 427, 402, 341], [405, 422, 385, 350], [772, 443, 482, 328],
@@ -24,6 +38,10 @@ const frames = {
   stone: [[11, 94, 1514, 220], [78, 435, 1380, 237], [55, 755, 640, 237], [840, 754, 640, 236]],
   cottage: [[0, 0, 1536, 977]],
   icons: Array.from({ length: 16 }, (_, i) => [i % 4 * 313.5, Math.floor(i / 4) * 313.5, 313.5, 313.5]),
+}
+
+export function frameHeight(name, index) {
+  return frames[name][index][3]
 }
 
 export function load(name) {

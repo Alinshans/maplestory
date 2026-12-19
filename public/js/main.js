@@ -119,7 +119,7 @@ class Game {
       this.renderer.resize()
       $('#curtain').hidden = true
       $('#retry').hidden = true
-      for (const name of ['stone', 'mage', ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})
+      for (const name of ['run', 'jump', 'strike', 'stone', 'conductor', 'mage', ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})
     } catch { this.error('地图加载失败，请刷新重试。') }
   }
 
