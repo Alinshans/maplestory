@@ -1,0 +1,150 @@
+import { load } from './art.js'
+import { stages } from './content.js'
+import { Renderer } from './renderer.js'
+import { HUD, $, put } from './hud.js'
+import { Panels } from './panels.js'
+import { Controls } from './controls.js'
+import { AudioEngine } from './audio.js'
+
+function storage(kind, key, value) {
+  try {
+    const store = window[kind]
+    const k = 'childhood.' + key
+    if (value !== undefined) store.setItem(k, JSON.stringify(value))
+    return JSON.parse(store.getItem(k))
+  } catch { return null }
+}
+const local = (k, v) => storage('localStorage', k, v)
+const session = (k, v) => storage('sessionStorage', k, v)
+
+class Game {
+  constructor() {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    this.settings = { music: 35, effects: 65, sound: true, shake: !reduced, particles: !reduced, names: false, ...local('settings') }
+    this.audio = new AudioEngine(this.settings)
+    this.ui = new HUD(this)
+    this.panels = new Panels(this)
+    this.renderer = new Renderer($('#scene'), $('#minimap'), this)
+    this.controls = new Controls(this)
+    this.options()
+    this.tab = session('tab') || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+    session('tab', this.tab)
+    this.guest = !!session('guest')
+    this.token = session('guest') || local('token')
+    this.online = []
+    this.lastZone = -1
+    this.retries = 0
+    this.assets = Promise.all(['meadow', 'creatures', 'terrain', 'hero', 'icons', 'cottage', 'scenery'].map(load))
+      .catch(() => false)
+    this.connect()
+    setInterval(() => this.send('ping', { t: performance.now() }), 5000)
+    $('#retry').onclick = () => location.reload()
+  }
+
+  send(type, payload = {}) {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ ...payload, type }))
+  }
+
+  connect() {
+    const url = new URL('/gateway', location.href)
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const ws = new WebSocket(url)
+    this.socket = ws
+    ws.onopen = () => this.send('hello', { token: this.token, tab: this.tab })
+    ws.onmessage = event => this.receive(JSON.parse(event.data))
+    ws.onclose = e => {
+      if (ws !== this.socket) return
+      this.ready = false
+      this.controls.stop()
+      $('#curtain').classList.add('disconnect')
+      if (e.code === 4001) return this.error('角色已在另一个页面登录。')
+      this.error('与童年世界断开，正在重新连接…')
+      setTimeout(() => this.connect(), Math.min(6000, 650 * 1.6 ** this.retries++))
+    }
+  }
+
+  error(text) {
+    put($('.loading p'), text)
+    $('#curtain').hidden = false
+    $('#retry').hidden = false
+  }
+
+  options() {
+    local('settings', this.settings)
+    this.audio.update()
+    $('#sound use').setAttribute('href', this.settings.sound ? '#volume' : '#mute')
+    $('#sound').setAttribute('aria-pressed', String(this.settings.sound))
+  }
+
+  async welcome(data) {
+    const ws = this.socket
+    this.id = data.id
+    this.token = data.token
+    if (data.guest || this.guest) {
+      session('guest', data.token)
+      this.guest = true
+    } else local('token', data.token)
+    this.profile = data.profile
+    this.ui.profile(this.profile)
+    this.ui.log('系统', this.retries ? '已重新连接到童年世界。' : '欢迎来到「童年」世界！')
+    if (this.guest) this.ui.log('系统', '本页使用独立的临时角色。')
+    this.lastZone = this.profile.zone
+    this.retries = 0
+    this.renderer.recenter = true
+    try {
+      const [assets] = await Promise.all([this.assets, load(stages[this.profile.zone].art), ...(this.profile.zone > 1 ? [load('stone'), load('mage')] : [])])
+      if (this.socket !== ws || ws.readyState !== WebSocket.OPEN) return
+      this.ready = true
+      if (!assets) return this.error('素材加载失败，请刷新页面重试。')
+      $('#hud').hidden = false
+      $('#curtain').hidden = true
+      $('#retry').hidden = true
+      for (const name of ['stone', 'mage', ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})
+    } catch { this.error('地图加载失败，请刷新重试。') }
+  }
+
+  receive(data) {
+    switch (data.type) {
+      case 'welcome': this.welcome(data); break
+      case 'roster':
+        this.online = data.online
+        put($('#online'), data.online.length + ' 人在线')
+        if (this.panels.name === 'online') this.panels.render()
+        break
+      case 'profile':
+        this.profile = data.profile
+        this.ui.profile(data.profile)
+        if (this.lastZone !== data.profile.zone) {
+          this.lastZone = data.profile.zone
+          this.audio.play('travel')
+          this.panels.close()
+          const stage = stages[this.lastZone]
+          this.ui.toast('抵达 ' + stage.name, 10)
+          this.ui.log('主线', stage.chapter + ' · 击败' + stage.enemy)
+        }
+        if (['quest','bag','map'].includes(this.panels.name)) this.panels.render()
+        break
+      case 'renamed': this.panels.close(); this.ui.toast('名字已更新为 ' + data.name); break
+      case 'frame': this.renderer.frame(data); break
+      case 'reward': this.ui.reward(data); break
+      case 'chat':
+        this.ui.log(data.name, data.text, 'talk')
+        this.renderer.event(data)
+        break
+      case 'notice': this.ui.toast(data.text); break
+      case 'pong': $('.signal').title = Math.round(performance.now() - data.t) + ' ms'; break
+      case 'act':
+      case 'hit':
+      case 'hurt':
+      case 'level':
+      case 'spell':
+        this.renderer.event(data)
+        if (data.type === 'spell' || data.id === this.id || data.by === this.id) this.audio.play(data.key || data.type)
+        break
+    }
+  }
+
+  paint(me, frame, time) { this.ui.paint(me, frame, time) }
+}
+
+new Game()
