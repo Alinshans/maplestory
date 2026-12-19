@@ -32,6 +32,12 @@ export class Area {
   get now() { return this.world.time }
 
   enter(p) {
+    if (!this.players.size) {
+      // A vacant map can sleep without replaying stale casts on re-entry.
+      for (const mob of this.mobs) {
+        if (!mob.hp && mob.respawn <= this.now) this.mobs[mob.id] = spawn(this.stage, mob.id)
+      }
+    }
     place(p, this.stage)
     p.invulnerable = this.now + 2
     this.players.add(p)
@@ -47,7 +53,10 @@ export class Area {
   leave(p) {
     this.players.delete(p)
     for (const mob of this.mobs) mob.contributors.delete(p.id)
-    if (!this.players.size) this.mobs = this.spawnAll()
+    if (!this.players.size) {
+      // A defeated field boss keeps its respawn clock across detours.
+      this.mobs = this.mobs.map(m => m.boss && !m.hp ? m : spawn(this.stage, m.id))
+    }
   }
 
   emit(data) {
@@ -169,7 +178,8 @@ export class Area {
     }
     if (this.now - p.lastInput > 1.2) p.input = neutral()
     const dir = approach(p, this.mobs, this.isBoss)
-    if (dir === 0 && p.goal?.target != null) this.act(p, 'slash', true)
+    const target = this.mobs[p.goal?.target]
+    if (dir === 0 && target && Math.abs(target.y - p.y) <= (target.boss ? 263 : 83)) this.act(p, 'slash', true)
     move(p, this.stage, dir)
     if (p.input.held) this.act(p, 'slash', true)
     if (p.actionUntil < this.now) p.action = null

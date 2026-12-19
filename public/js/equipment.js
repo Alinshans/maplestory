@@ -79,3 +79,19 @@ export function power(item) {
     .reduce((n, [key, base]) => n + (base + (item.bonus[key] || 0)) * weight[key], 0) * 10) / 10
 }
 export const price = item => 15 + item.tier * 20 + item.grade * 10
+
+// Score set effects with the same weights as individual stats, in tenths.
+const tierScores = sets.map((_,tier) => Array.from({ length: slotNames.length + 1 }, (_,count) =>
+  Math.round(10 * setEffects(tier).reduce((score, effect) =>
+    score + (effect.pieces <= count ? weight[effect.stat] * effect.amount : 0), 0))))
+export const setScore = (tier,count) => tierScores[tier][count]
+
+export function swapValue(q, item, counts = setCounts(q)) {
+  const current = q.inventory.find(e => e.id === q.equipped[item.slot])
+  const diff = Math.round((power(item) - power(current)) * 10)
+  if (current.tier === item.tier) return diff / 10
+  const gain = counts.get(item.tier) ?? 0
+  const lose = counts.get(current.tier)
+  return (diff + setScore(item.tier,gain + 1) - setScore(item.tier,gain) +
+    setScore(current.tier,lose - 1) - setScore(current.tier,lose)) / 10
+}

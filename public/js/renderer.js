@@ -253,7 +253,7 @@ export class Renderer {
     const gate = stage.portals.find(g => Math.abs(x - g.x) < 47 && y > g.y - (g.y === GROUND ? 155 : 120) && y < g.y + 16)
     if (gate) return { kind: 'portal', zone: gate.target }
     for (const drop of this.drops) {
-      if (Math.abs(x - drop.x) < 17 && y >= drop.y - 35 && y <= drop.y + 4) return { kind: 'loot', drop: drop.id, x: drop.x }
+      if (Math.abs(x - drop.x) < 17 && y >= drop.y - 35 && y <= drop.y + 4) return { kind: 'loot', drop: drop.id, x: drop.x, y: drop.y }
     }
     for (let i = mobs.length - 1; i >= 0; i--) {
       const m = mobs[i]
@@ -263,7 +263,8 @@ export class Renderer {
         return { kind: 'enemy', target: m.id }
       }
     }
-    return { kind: 'walk', x }
+    const ledge = stage.ledges.find(([left, top, width]) => x >= left && x <= left + width && y >= top - 34 && y <= top + 24)
+    return { kind: 'walk', x, y: ledge ? ledge[1] : y > GROUND - 40 ? GROUND : undefined }
   }
 
   draw(now) {
@@ -344,7 +345,7 @@ export class Renderer {
       c.strokeStyle = 'rgba(254,247,167,' + (1 - k) + ')'
       c.lineWidth = 3
       c.beginPath()
-      c.ellipse(this.focus.x, GROUND, 12 + 27 * k, 5 + 9 * k, 0, 0, Math.PI * 2)
+      c.ellipse(this.focus.x, this.focus.y ?? GROUND, 12 + 27 * k, 5 + 9 * k, 0, 0, Math.PI * 2)
       c.stroke()
     }
     game.paint(this.self, frame, this.serverTime)

@@ -144,7 +144,9 @@ export class Panels {
   interact() {
     if (this.name === 'quest') this.proceed()
     else if (!this.name) {
-      const stage = stages[this.game.profile.zone]
+      const q = this.game.profile
+      if (q.completedHere) return this.open('quest')
+      const stage = stages[q.zone]
       const me = this.game.renderer.displayed
       const near = (x,y) => me && Math.abs(x-me.x) < 60 && Math.abs(y-me.y) < 74
       const gate = stage.portals.find(g => near(g.x,g.y))

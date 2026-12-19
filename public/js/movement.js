@@ -23,7 +23,7 @@ export function jump(p, down) {
   if (p.jumps >= 2) return false
   p.ladder = null
   p.floor = null
-  p.vy = p.jumps ? -635 : -765
+  p.vy = p.jumps ? -745 : -765
   p.jumps++
   p.grace = 0
   return true
@@ -103,13 +103,30 @@ export function approach(p, mobs, boss) {
   const enemy = mobs[goal.target]
   if (enemy && !enemy.hp) { p.goal = null; return 0 }
   const dx = (enemy ? enemy.x : goal.x) - p.x
-  if (Math.abs(dx) > (enemy ? Math.max(115, (p.stats.reach ?? 180) - 65) : 4)) return Math.sign(dx)
-  if (!enemy) { p.goal = null; return 0 }
-  if (dx) p.dir = Math.sign(dx)
-  if (Math.abs(p.y - enemy.y) > 80 && !boss && !enemy.boss) {
-    if (p.floor !== null) jump(p, p.y < enemy.y)
-    else if (p.vy > -130 && p.y > enemy.y) jump(p, false)
+  const distance = Math.abs(dx)
+  const y = enemy ? enemy.y : goal.y
+  const height = y === undefined ? 0 : p.y - y
+  const reach = enemy ? Math.max(115, (p.stats.reach ?? 180) - 65) : 4
+  const verticalReach = enemy ? (boss || enemy.boss ? 263 : 83) : 0
+  const needHeight = Math.abs(height) > verticalReach
+
+  // Get underneath a high target before jumping. A ranged attack can reach
+  // it horizontally from much farther away than the width of its platform.
+  if (y !== undefined && (needHeight || (enemy && y < GROUND && p.floor === null))) {
+    if (distance < 130) {
+      if (p.ladder) p.ladder = null
+      if (p.floor !== null && needHeight) jump(p, height < 0)
+      // Use the second jump near the apex, only for a higher landing.
+      else if (p.floor === null && p.vy > -95 && height > 6) jump(p, false)
+    }
+    if (distance > (enemy ? 36 : 4)) return Math.sign(dx)
   }
+  if (distance > reach) return Math.sign(dx)
+  if (!enemy) {
+    if (y === undefined || (p.floor !== null && p.y === y)) p.goal = null
+    return 0
+  }
+  if (dx) p.dir = Math.sign(dx)
   return 0
 }
 
@@ -127,5 +144,11 @@ export function control(p, msg) {
 export function destination(p, msg, stage, mobs) {
   const { x, target } = msg
   if (Number.isInteger(target) && mobs[target]?.hp > 0) p.goal = { target }
-  else if (Number.isFinite(x)) p.goal = { x: clamp(x, 36, stage.width - 36) }
+  else if (Number.isFinite(x)) {
+    p.goal = { x: clamp(x, WALK_BOUNDS, stage.width - WALK_BOUNDS) }
+    // A destination is an intent to walk to a real surface. All contact
+    // with the ground, platforms and loot is still simulated on the server.
+    if (msg.y === GROUND || stage.ledges.some(([left, top, width]) =>
+      msg.y === top && x >= left && x <= left + width)) p.goal.y = msg.y
+  }
 }

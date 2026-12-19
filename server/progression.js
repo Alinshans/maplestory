@@ -1,5 +1,5 @@
 import { BOSS, CITY, chapters, stages, MAX_LEVEL } from '../public/js/atlas.js'
-import { baseStats, power, price, requiredLevel, slotNames, stats } from '../public/js/equipment.js'
+import { baseStats, power, price, requiredLevel, setScore, slotNames, stats } from '../public/js/equipment.js'
 import { xpToLevel } from '../public/js/content.js'
 
 const fixed = (id, tier, slot) => ({ id, tier, slot, bonus: {}, grade: 0 })
@@ -64,14 +64,47 @@ export function sell(p, id) {
   return true
 }
 
+// Choose a complete outfit, including the 2/4/6-piece bonuses. Each set
+// has at most six useful pieces after removing weaker same-slot duplicates.
+// Dynamic programming over 64 slot masks also handles mixed sets exactly.
 export function optimize(q) {
-  const best = q.equipped.map(id => q.inventory.find(item => item.id === id))
+  const groups = new Map()
+  const slots = slotNames.length
+  const full = (1 << slots) - 1
+  const tie = slots + 1
   for (const item of q.inventory) {
-    if (requiredLevel(item.tier) > q.level) continue
-    const prev = best[item.slot]
-    if (!prev || power(item) > power(prev)) best[item.slot] = item
+    const { tier, slot, id } = item
+    if (requiredLevel(tier) > q.level) continue
+    if (!groups.has(tier)) groups.set(tier,new Map())
+    const group = groups.get(tier)
+    const score = Math.round(power(item) * 10) * tie + Number(q.equipped[slot] === id)
+    if (!group.has(slot) || score > group.get(slot).score) group.set(slot,{ score, id, slot })
   }
-  q.equipped = best.map(item => item.id)
+  let best = [{ score: 0, ids: [] }]
+  for (const [tier,group] of groups) {
+    const choices = [{ mask: 0, items: [], score: 0 }]
+    for (const piece of group.values()) {
+      for (let i = choices.length - 1; i >= 0; i--) {
+        const prev = choices[i]
+        choices.push({ mask: prev.mask | (1 << piece.slot), items: [...prev.items,piece], score: prev.score + piece.score })
+      }
+    }
+    const next = best.slice()
+    for (const part of choices.slice(1)) {
+      const subtotal = part.score + tie * setScore(tier,part.items.length)
+      for (let mask = 0; mask < best.length; mask++) {
+        if (!best[mask] || (mask & part.mask)) continue
+        const merged = mask | part.mask
+        const score = subtotal + best[mask].score
+        if (next[merged] && score <= next[merged].score) continue
+        const ids = best[mask].ids.slice()
+        for (const item of part.items) ids[item.slot] = item.id
+        next[merged] = { score, ids }
+      }
+    }
+    best = next
+  }
+  if (best[full]) q.equipped = best[full].ids
 }
 
 export function rollGear(id, tier, slot, random = Math.random) {

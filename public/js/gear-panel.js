@@ -1,6 +1,6 @@
 import { icon } from './art.js'
 import { skills } from './content.js'
-import { describe, grades, power, price, qualityColors, requiredLevel, setCounts, setEffects, sets, slotNames, statLabels, stats } from './equipment.js'
+import { describe, grades, power, price, qualityColors, requiredLevel, setCounts, setEffects, sets, slotNames, statLabels, stats, swapValue } from './equipment.js'
 
 const materialIcons = [2,3,2,7,5,4,6,7,8,9,3,10,3,11,6,4,2,5,9,15,12,13,14,15]
 export function lootIcon(entry, q) {
@@ -19,8 +19,7 @@ const signed = n => (n > 0 ? '+' : '') + n
 function gearButton(q, item, selected, compact) {
   const gear = describe(item, q.job)
   const active = q.equipped.includes(gear.id)
-  const current = q.inventory.find(e => e.id === q.equipped[gear.slot])
-  const better = current && power(item) > power(current) && q.level >= gear.level
+  const better = !active && q.level >= gear.level && swapValue(q,item) > 0
   return '<button class="gear-cell ' + (active ? 'worn' : '') + '" data-gear="' + item.id +
     '" style="--tint:' + qualityColors[item.grade] + '" aria-pressed="' + (selected === gear.id) +
     '" aria-label="' + gear.name + ' ' + (active ? '已装备' : '等级 ' + gear.level) + '">' + icon(gear.icon, gear.sheet) +
@@ -43,8 +42,7 @@ function detail(q, selected) {
   const item = describe(q.inventory.find(e => e.id === selected), q.job)
   const wearing = q.equipped.includes(selected)
   const locked = q.level < item.level
-  const current = q.inventory.find(e => e.id === q.equipped[item.slot])
-  const diff = Math.round((power(item) - power(current)) * 10) / 10
+  const diff = swapValue(q,item)
   return '<section class="gear-detail"><div class="gear-title" style="--tint:' + qualityColors[item.grade] + '">' +
     icon(item.icon, item.sheet) + '<span><b>' + item.name + '</b><small>Lv.' + item.level + '　' + grades[item.grade] + ' · ' +
     (wearing ? '已装备' : slotNames[item.slot]) + '</small></span></div>' +
@@ -54,7 +52,7 @@ function detail(q, selected) {
       return '<div class="roll"><span>' + statLabels[stat] + '</span><span>' + base + '</span><span class="' +
         (bonus < 0 ? 'minus' : 'plus') + '">' + signed(bonus) + '</span><strong>' + (base + bonus) + (stat === 'crit' ? '%' : '') + '</strong></div>'
     }).join('') +
-    '<small>评分 ' + power(item) + (wearing ? '' : '　对比身上 ' + signed(diff)) + '</small>' +
+    '<small>单件评分 ' + power(item) + (wearing ? '' : '<br>换装后总分 ' + signed(diff) + '（含套装）') + '</small>' +
     bonuses(q, item.tier) + (wearing ? '' : '<div class="gear-actions"><button class="gold" data-item="' + selected + '" ' +
     (locked ? 'disabled>需要 Lv.' + item.level : '>穿戴') + '</button><button class="soft" data-sell="' + selected + '">出售 · ' +
     price(item) + '</button></div>') + '</section>'
@@ -66,7 +64,7 @@ function equipment(q, panel) {
   const pick = q.inventory.find(item => item.id === panel.gearId) || unequipped[0] || wearing[0]
   panel.gearId = pick.id
   return '<div class="row gear-tools"><label><input id="auto-equip" type="checkbox" ' + (q.autoEquip ? 'checked' : '') +
-    '> 自动穿戴高分装备</label><button class="soft" data-action="sortGear">一键穿戴</button></div>' +
+    '> 自动搭配套装</label><button class="soft" data-action="sortGear">一键穿戴</button></div>' +
     '<div class="equipment-layout"><div class="equipment-items"><h3>已装备</h3><div class="gear-grid wearing">' +
     wearing.map(e => gearButton(q, e, pick.id, true)).join('') + '</div><h3>装备背包　' + q.inventory.length +
     ' / 120</h3><div class="gear-grid">' + unequipped.map(e => gearButton(q,e,pick.id,false)).join('') +

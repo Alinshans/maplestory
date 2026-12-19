@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createProfile, equip, optimize, reward, rollGear, upgrade } from '../server/progression.js'
 import { World } from '../server/world.js'
 import { stages, GROUND, BOSS, CITY, REFUGE, chapters, creature, edges, route, MAX_LEVEL } from '../public/js/atlas.js'
-import { baseStats, describe, stats, setCounts } from '../public/js/equipment.js'
+import { baseStats, describe, stats, setCounts, swapValue, power, setScore } from '../public/js/equipment.js'
 import { jobs } from '../public/js/jobs.js'
 
 function join(world, job = 0) {
@@ -222,4 +222,102 @@ test('boss warnings, dash immunity, death, revive and losing no progress on a de
   step(w, 3.5)
   assert.equal(p.hp, p.stats.health)
   assert.equal(p.profile.cleared, chapters.length - 1)
+})
+
+test('clicking on a drop reaches every high platform and walking back down works for each job', () => {
+  for (const [job] of jobs.entries()) {
+    const w = new World()
+    const { p, send } = join(w,job)
+    p.invulnerable = Infinity
+    for (const s of stages) {
+      p.area.leave(p)
+      p.profile.zone = s.zone
+      w.areas[s.zone].enter(p)
+      p.invulnerable = Infinity
+      for (const [left,y,width] of s.ledges) {
+        const x = left + Math.round(width / 2)
+        const before = p.profile.coins
+        p.area.loot.byPlayer.set(p.key, [{ kind: 'coins', id: 9, amount: 19, x, y, at: w.time }])
+        send('go',{ kind: 'loot', drop: 9, x, y })
+        for (let n = 0; n < 600 && p.goal; n++) w.tick()
+        assert.equal(p.y,y,s.name + ' ' + x)
+        assert.ok(Math.abs(p.x - x) < 5)
+        assert.equal(p.profile.coins,before + 19)
+        send('go',{ x, y: GROUND })
+        step(w,1)
+        assert.equal(p.y,GROUND)
+        assert.equal(p.goal,null)
+      }
+    }
+  }
+})
+
+test('ranged click combat approaches the platform and lands next to the drop', () => {
+  const w = new World()
+  const { p, travel, send } = join(w,1)
+  travel(0)
+  const mob = p.area.mobs[6]
+  send('go',{ target: mob.id })
+  step(w,6)
+  assert.equal(mob.hp,0)
+  assert.equal(p.floor,1)
+  assert.ok(p.profile.coins > 150)
+})
+
+test('a defeated field boss does not reset while the last player takes a portal', () => {
+  const w = new World()
+  const { p, travel } = join(w)
+  p.profile.visited.push(5)
+  travel(5)
+  const boss = p.area.mobs.at(-1)
+  p.area.hit(p,boss,boss.hp,false)
+  travel(CITY)
+  step(w,3)
+  travel(5)
+  assert.equal(p.area.mobs.at(-1).hp,0)
+  travel(CITY)
+  step(w,10)
+  travel(5)
+  assert.equal(p.area.mobs.at(-1).hp,boss.maxHp)
+})
+
+test('auto equip respects strong sets, combines partial sets, and includes affixes in single-slot comparisons', () => {
+  const q = createProfile('搭配')
+  q.level = 30
+  const item = rollGear(q.nextItem++,1,2,() => 0.5)
+  q.inventory.push(item)
+  assert.ok(power(item) > power(q.inventory[2]))
+  assert.ok(swapValue(q,item) < 0, 'breaking the starter set loses more than the new boots provide')
+  optimize(q)
+  assert.deepEqual(q.equipped,[0,1,2,3,4,5])
+  for (const tier of [1,2,3]) for (let slot = 0; slot < 6; slot++) {
+    if (tier === 3 && slot > 1) continue
+    q.inventory.push(rollGear(q.nextItem++,tier,slot,() => slot * 0.16))
+  }
+  q.inventory.push(rollGear(q.nextItem++,10,0,() => 0.99))
+  const score = () => q.inventory.filter(e => q.equipped.includes(e.id)).reduce((sum,e) => sum + Math.round(power(e) * 10),0)
+    + [...setCounts(q)].reduce((sum,[tier,n]) => sum + setScore(tier,n),0)
+  const original = score()
+  optimize(q)
+  const result = score()
+  assert.ok(result > original)
+  assert.deepEqual([...setCounts(q).values()].sort(),[2,4])
+  const chosen = [...q.equipped]
+  for (const gear of q.inventory) {
+    const diff = swapValue(q,gear)
+    q.equipped[gear.slot] = gear.id
+    assert.equal(score() - result,Math.round(diff * 10))
+    q.equipped = [...chosen]
+  }
+  // Exhaustive reference only for this small bag.
+  function exhaustive(slot) {
+    if (slot === 6) return score()
+    let max = 0
+    for (const gear of q.inventory.filter(e => e.slot === slot && e.tier <= 3)) {
+      q.equipped[slot] = gear.id
+      max = Math.max(max,exhaustive(slot + 1))
+    }
+    return max
+  }
+  assert.equal(result,exhaustive(0))
 })

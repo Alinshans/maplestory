@@ -6,7 +6,7 @@ export const BOSS = 22
 export const MAX_LEVEL = 100
 export const GROUND = 548
 
-// Negative sprite ids address the original forest and harbor sheets.
+// The first sixteen species use wildlife.webp. The others use creatures.webp.
 export const species = [
   ['橡果兵', '橡果壳'], ['花耳兔', '花绒毛'], ['青帽蛙', '荷叶帽'], ['驿站蜗牛', '蜗牛壳'],
   ['松果鼠', '条纹尾毛'], ['赤牙野猪', '赤牙'], ['星灯水母', '星光凝胶'], ['金壳寄居蟹', '金螯'],
@@ -99,7 +99,7 @@ for (const [a,b] of [[CITY,10],[0,9],[1,8],[2,7],[3,6],[4,5],
 for (const stage of stages) {
   // The two edge gates go along the path, elevated gates take side routes.
   const [col] = stage.point
-  const exits = [[] , []]
+  const exits = [[], []]
   const branches = []
   for (const id of stage.neighbors) {
     const [x, row] = stages[id].point
