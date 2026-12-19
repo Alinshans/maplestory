@@ -320,3 +320,17 @@ kbd { font: 700 .84rem/1.35 system-ui,sans-serif; color: #ffe4ac; border-radius:
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+@media (max-height: 520px) and (orientation: landscape) {
+  #advance { top: calc(var(--top) + .25rem); bottom: auto; left: 43%; }
+  #boss:not([hidden]) ~ #advance { top: calc(var(--top) + 7rem); }
+}
+@media (max-width: 370px) {
+  #money { min-width: 0; padding-right: .38rem; }
+  #fullscreen { display: none; }
+  #dpad { grid-template-columns: repeat(3,3.3rem); grid-template-rows: repeat(2,3.12rem); }
+}
+#refresh { position: absolute; left: 50%; top: var(--top); transform: translateX(-50%); padding: .46rem .93rem; font-size: .85rem; color: var(--honey); border-radius: 2rem; white-space: nowrap; }
+#hud:has(#boss:not([hidden])) #refresh { display: none; }
+@media (max-width: 680px) {
+  #refresh { top: calc(var(--top) + 9.8rem); }
+}

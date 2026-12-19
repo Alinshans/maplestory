@@ -1,4 +1,7 @@
 export const art = {}
+// Sprite rectangles stay in the original artboard coordinates. A client
+// with a previously cached, higher-density WebP can use the same layout.
+const boardWidths = { hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
 const frames = {
   // Source x, y, width, height in original sheets, trimmed to the feet.
   hero: [
@@ -41,7 +44,8 @@ export function sprite(ctx, name, index, x, y, height, flip = false, width) {
     ctx.scale(-1, 1)
     x = -x
   }
-  ctx.drawImage(sheet, sx, sy, sw, sh, x - width / 2, y - height, width, height)
+  const ratio = sheet.naturalWidth / (boardWidths[name] ?? sheet.naturalWidth)
+  ctx.drawImage(sheet, sx * ratio, sy * ratio, sw * ratio, sh * ratio, x - width / 2, y - height, width, height)
   if (flip) ctx.restore()
 }
 

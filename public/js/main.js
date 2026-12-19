@@ -37,6 +37,20 @@ class Game {
     this.assets = Promise.all(['meadow', 'creatures', 'terrain', 'hero', 'icons', 'cottage', 'scenery'].map(load))
       .catch(() => false)
     this.connect()
+    const revision = document.body.dataset.revision
+    if (revision) {
+      const check = async () => {
+        if (document.hidden || !$('#refresh').hidden) return
+        try {
+          const response = await fetch('/version.json', { cache: 'no-store' })
+          const { commit } = await response.json()
+          if (commit && commit !== revision) $('#refresh').hidden = false
+        } catch { /* A transient deployment must never interrupt combat. */ }
+      }
+      setInterval(check, 45000)
+      document.addEventListener('visibilitychange', check)
+      $('#refresh').onclick = () => location.reload()
+    }
     setInterval(() => this.send('ping', { t: performance.now() }), 5000)
     $('#retry').onclick = () => location.reload()
   }
@@ -94,9 +108,10 @@ class Game {
     try {
       const [assets] = await Promise.all([this.assets, load(stages[this.profile.zone].art), ...(this.profile.zone > 1 ? [load('stone'), load('mage')] : [])])
       if (this.socket !== ws || ws.readyState !== WebSocket.OPEN) return
-      this.ready = true
       if (!assets) return this.error('素材加载失败，请刷新页面重试。')
+      this.ready = true
       $('#hud').hidden = false
+      this.renderer.resize()
       $('#curtain').hidden = true
       $('#retry').hidden = true
       for (const name of ['stone', 'mage', ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})

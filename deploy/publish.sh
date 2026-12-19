@@ -6,8 +6,14 @@ cd "$(git rev-parse --show-toplevel)"
 host=${1:-ddr}
 rev=$(git rev-parse --short=12 HEAD)
 dest=/opt/maplestory/releases/$rev
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+git archive HEAD public server package.json package-lock.json | tar -xf - -C "$build"
+sed "s/<body>/<body data-revision=\"$rev\">/" "$build/public/index.html" > "$build/index.html"
+mv "$build/index.html" "$build/public/index.html"
+printf '{"commit":"%s"}\n' "$rev" > "$build/public/version.json"
 ssh "$host" "set -eu; mkdir -p $dest"
-git archive HEAD public server package.json package-lock.json | ssh "$host" "tar -xf - -C $dest"
+rsync -rc --link-dest=/opt/maplestory/current --chmod=D755,F644 "$build/" "$host:$dest/"
 ssh "$host" "bash -se -- $rev" <<'REMOTE'
 set -euo pipefail
 base=/opt/maplestory
@@ -17,13 +23,15 @@ current=$(readlink -f "$base/current" || true)
 restart=yes
 if [[ -d "$current/node_modules" ]] && cmp -s package-lock.json "$current/package-lock.json"; then
   if [[ "$release" != "$current" ]]; then cp -a "$current/node_modules" .; fi
-  if diff -qr server "$current/server" && cmp -s public/js/content.js "$current/public/js/content.js" && systemctl is-active --quiet maplestory; then
-    restart=no
-  fi
 else
   npm ci --omit=dev --no-fund --no-audit --ignore-scripts
 fi
-printf '{"commit":"%s"}\n' "$1" > public/version.json
+if [[ -d "$current/server" ]] && diff -qr server "$current/server" &&
+    cmp -s public/js/content.js "$current/public/js/content.js" &&
+    diff -qr --exclude=.package-lock.json node_modules "$current/node_modules" &&
+    systemctl is-active --quiet maplestory; then
+  restart=no
+fi
 activate() {
   ln -sfn "$1" "$base/.next"
   mv -Tf "$base/.next" "$base/current"

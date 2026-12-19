@@ -117,6 +117,7 @@ export class Panels {
     if (!this.game.ready || (this.name === 'dead' && name !== 'dead')) return
     if (this.name === name) return this.close()
     this.game.controls.stop()
+    $('#toasts').replaceChildren()
     if (this.game.ui.chat) this.game.ui.setChat(false)
     this.game.audio.play('ui')
     this.name = name

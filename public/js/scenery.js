@@ -89,7 +89,7 @@ export function landscape(c, view, zone, t, done) {
   c.fillRect(left - 20, GROUND + 24, w + 40, h + top - GROUND + 20)
   const tile = stone ? 1210 : 995
   for (let i = Math.floor(left / tile); i <= (left + w) / tile; i++) {
-    sprite(c, texture, 0, (i + 0.5) * tile, GROUND + (stone ? 177 : 144), stone ? 184 : 193, !!(i % 2), tile + 1)
+    sprite(c, texture, 0, (i + 0.5) * tile, GROUND + (stone ? 174 : 130), stone ? 184 : 193, !!(i % 2), tile + 1)
   }
   const shadow = c.createLinearGradient(0, GROUND + 12, 0, GROUND + 142)
   shadow.addColorStop(0, '#14122200')

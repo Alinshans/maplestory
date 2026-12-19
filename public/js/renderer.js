@@ -119,7 +119,13 @@ export class Renderer {
     this.scale = Math.min(h / 720, w / (narrow ? 525 : 845))
     this.view.w = w / this.scale
     this.view.h = h / this.scale
-    this.baseY = GROUND - this.view.h * (narrow ? 0.675 : 0.761)
+    // Reserve space for both the label under the character and the hints.
+    const dock = document.getElementById('dock').offsetHeight
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    const touch = getComputedStyle(document.getElementById('dpad')).display !== 'none'
+    const gap = touch ? (narrow ? 9.4 : 1.55) : 3.68
+    const floor = Math.min(h * (narrow ? 0.675 : 0.761), h - dock - gap * rem - 35 * this.scale)
+    this.baseY = GROUND - floor / this.scale
     this.recenter = true
   }
 
@@ -209,8 +215,9 @@ export class Renderer {
     if (game.settings.particles) ambience(c, view, zone, t)
     for (const mob of frame.mobs) {
       const m = lerp(mob, prev?.mobs[mob.id])
-      if (m.x < view.left - 225 || m.x > view.left + view.w + 225) continue
-      monster(c, m, zone, t, this.focus?.target === m.id, game.settings.names)
+      if (m.x >= view.left - 225 && m.x <= view.left + view.w + 225) {
+        monster(c, m, zone, t, this.focus?.target === m.id, game.settings.names)
+      }
       if (m.cast) danger(c, m, this.serverTime, stage.width)
     }
     for (const p of [...players.filter(p => p !== me), me]) {
