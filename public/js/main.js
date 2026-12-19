@@ -56,7 +56,10 @@ class Game {
   }
 
   send(type, payload = {}) {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ ...payload, type }))
+    if (this.socket?.readyState !== WebSocket.OPEN) return
+    const msg = { ...payload, type }
+    if (this.ready) this.renderer.input(msg)
+    this.socket.send(JSON.stringify(msg))
   }
 
   connect() {
@@ -64,7 +67,7 @@ class Game {
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     const ws = new WebSocket(url)
     this.socket = ws
-    ws.onopen = () => this.send('hello', { token: this.token, tab: this.tab })
+    ws.onopen = () => this.send('hello', { token: this.token, tab: this.tab, protocol: 2 })
     ws.onmessage = event => this.receive(JSON.parse(event.data))
     ws.onclose = e => {
       if (ws !== this.socket) return
@@ -154,7 +157,6 @@ class Game {
       case 'level':
       case 'spell':
         this.renderer.event(data)
-        if (data.type === 'spell' || data.id === this.id || data.by === this.id) this.audio.play(data.key || data.type)
         break
     }
   }

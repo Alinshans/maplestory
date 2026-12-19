@@ -1,8 +1,9 @@
-import { stages, BOSS, GROUND, clamp, questStatus } from './content.js'
+import { stages, BOSS, GROUND, clamp, questStatus, skills } from './content.js'
 import { art, load, sprite } from './art.js'
 import { box, ellipse, label, plaque, glow, font } from './drawing.js'
 import { backdrop, landscape, ambience, minimap } from './scenery.js'
 import { Effects, danger } from './effects.js'
+import { Prediction, SnapshotBuffer } from './netcode.js'
 
 const runCycle = [3, 4, 5, 4]
 
@@ -100,6 +101,11 @@ export class Renderer {
     this.mini = mini.getContext('2d')
     this.game = game
     this.fx = new Effects()
+    this.prediction = new Prediction()
+    this.snapshots = new SnapshotBuffer()
+    this.cooldowns = {}
+    this.combo = 0
+    this.lastSlash = -2000
     this.view = { left: 0, top: 0, w: 1280, h: 720 }
     this.speech = new Map()
     this.actions = new Map()
@@ -112,7 +118,7 @@ export class Renderer {
 
   resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas
-    this.dpr = Math.min(devicePixelRatio || 1, 2, 2800 / Math.max(w, h))
+    this.dpr = Math.min(devicePixelRatio || 1, 1.6, 2250 / Math.max(w, h))
     this.canvas.width = Math.round(w * this.dpr)
     this.canvas.height = Math.round(h * this.dpr)
     const narrow = w / h < 1
@@ -131,33 +137,82 @@ export class Renderer {
 
   frame(data) {
     const time = performance.now()
-    if (this.next?.zone !== data.zone) {
+    const self = data.players.find(p => p.id === this.game.id)
+    if (!self) return
+    if (this.next?.zone !== data.zone || this.self?.id !== self.id) {
       this.recenter = true
       this.fx.active = []
       this.actions.clear()
       this.speech.clear()
       this.focus = null
-      this.prev = null
+      this.prediction.reset(data, self, time)
+      this.snapshots.reset(data, time)
+      this.cooldowns = {}
       const name = stages[data.zone].art
       if (!art[name]) load(name).catch(() => this.game.error('场景加载失败，请刷新重试'))
     } else {
-      this.prev = this.next
+      this.prediction.accept(data, self, time)
+      this.snapshots.push(data, time)
     }
     this.next = data
     this.received = time
     this.serverTime = data.at
-    this.self = data.players.find(p => p.id === this.game.id)
+    this.self = self
     if (this.focus?.target != null && !data.mobs[this.focus.target]?.hp) this.focus = null
     minimap(this.mini, data, this.game.id)
+  }
+
+  input(msg) {
+    if (!this.prediction.p || this.self.dead) return
+    const now = performance.now()
+    const { key, type } = msg
+    if (type === 'control' || type === 'go') {
+      if (!msg.heartbeat) this.prediction.command(msg, now)
+      return
+    }
+    if (type !== 'act' || key === 'potion' || key === 'ether') return
+    if (key !== 'jump' && (this.cooldowns[key] > now || this.self.mp < skills[key].cost ||
+      this.next.ready[key] > this.serverTime + 0.1)) return
+    if (key === 'jump' || key === 'dash') {
+      if (!this.prediction.command(msg, now)) return
+    }
+    this.localAction(key, now)
+  }
+
+  localAction(key, now) {
+    const p = this.prediction.sample(now, this.self)
+    if (key === 'slash') {
+      this.combo = now - this.lastSlash < 1000 ? this.combo % 3 + 1 : 1
+      this.lastSlash = now
+    }
+    this.cooldowns[key] = now + (skills[key]?.cd ?? 0) * 1000
+    this.play({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: this.combo })
   }
 
   event(e) {
     if (e.type === 'chat') {
       this.speech.set(e.id, { start: performance.now(), text: e.text })
-    } else if (this.next) {
-      if (e.type === 'act' && ['gale', 'slash', 'meteor'].includes(e.key)) this.actions.set(e.id, performance.now())
-      this.fx.add(e, this.next)
+      return
     }
+    if (!this.next || (e.zone !== undefined && e.zone !== this.next.zone)) return
+    const mine = e.id === this.game.id || e.by === this.game.id
+    if (!mine && e.type !== 'spell' && e.atTime !== undefined) {
+      this.snapshots.enqueue(e)
+      return
+    }
+    if (e.type === 'act' && this.prediction.p && !['potion', 'ether'].includes(e.key)) {
+      // The initial pose, sound and trail have already been played locally.
+      // An automatic approach can also initiate melee without a keypress.
+      if (!e.auto || e.key !== 'slash' || performance.now() - this.lastSlash < 305) return
+      return this.localAction('slash', performance.now())
+    }
+    this.play(e)
+  }
+
+  play(e) {
+    if (e.type === 'act' && ['gale', 'slash', 'meteor'].includes(e.key)) this.actions.set(e.id, performance.now())
+    if (e.type === 'spell' || e.id === this.game.id || e.by === this.game.id) this.game.audio.play(e.key || e.type)
+    this.fx.add(e, this.next)
   }
 
   at(clientX, clientY) {
@@ -186,16 +241,18 @@ export class Renderer {
     const delta = Math.min(0.1, (now - this.lastPaint) / 1000)
     this.lastPaint = now
     const t = now / 1000
-    const { view, c, next: frame, prev, fx, game } = this
+    const { view, c, next: frame, fx, game } = this
     const { zone } = frame
     const stage = stages[zone]
     const dt = (now - this.received) / 1000
     this.serverTime = frame.at + Math.min(0.15, dt)
-    const alpha = clamp(dt / Math.max(0.016, frame.at - (prev?.at ?? 0)), 0, 1)
-    const lerp = (p, last) => last && Math.abs(p.x - last.x) < 170 ?
-      { ...p, x: last.x + (p.x - last.x) * alpha, y: last.y + (p.y - last.y) * alpha } : p
-    const players = frame.players.map(p => lerp(p, prev?.players.find(o => o.id === p.id)))
-    const me = players.find(p => p.id === game.id)
+    const playback = this.snapshots.sample(now, e => this.play(e))
+    const players = playback.players.filter(p => p.id !== game.id)
+    const me = this.prediction.sample(now, this.self)
+    if (this.prediction.p && !me.dead && this.prediction.p.input.held && now - this.lastSlash >= 365) {
+      this.localAction('slash', now)
+    }
+    this.displayed = me
     const left = view.w > stage.width ? (stage.width - view.w) / 2 :
       clamp(me.x - view.w * 0.46, 0, stage.width - view.w)
     const top = this.baseY + Math.min(0, me.y - this.baseY - 170)
@@ -213,15 +270,18 @@ export class Renderer {
     fx.shake *= Math.exp(-delta * 17)
     landscape(c, view, zone, t, questStatus(game.profile).done)
     if (game.settings.particles) ambience(c, view, zone, t)
-    for (const mob of frame.mobs) {
-      const m = lerp(mob, prev?.mobs[mob.id])
+    for (const mob of playback.mobs) {
+      // Motion is buffered, but HP, boss tells and targeting use the latest
+      // authority so players get the full warning time to dodge.
+      const m = { ...frame.mobs[mob.id], x: mob.x, y: mob.y, dir: mob.dir }
       if (m.x >= view.left - 225 && m.x <= view.left + view.w + 225) {
         monster(c, m, zone, t, this.focus?.target === m.id, game.settings.names)
       }
       if (m.cast) danger(c, m, this.serverTime, stage.width)
     }
-    for (const p of [...players.filter(p => p !== me), me]) {
+    for (const p of [...players, me]) {
       p.attackStart = this.actions.get(p.id)
+      p.action = now - p.attackStart < 285
       player(c, p, p === me, t, now, this.speech.get(p.id), zone)
     }
     fx.draw(c, now)

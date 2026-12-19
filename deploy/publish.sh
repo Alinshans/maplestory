@@ -28,6 +28,7 @@ else
 fi
 if [[ -d "$current/server" ]] && diff -qr server "$current/server" &&
     cmp -s public/js/content.js "$current/public/js/content.js" &&
+    cmp -s public/js/movement.js "$current/public/js/movement.js" &&
     diff -qr --exclude=.package-lock.json node_modules "$current/node_modules" &&
     systemctl is-active --quiet maplestory; then
   restart=no

@@ -1,5 +1,5 @@
 import { BOSS, GROUND, STEP, stages, skills, clamp } from '../public/js/content.js'
-import { jump, move, neutral, place } from './movement.js'
+import { approach, dash, jump, move, neutral, place } from '../public/js/movement.js'
 import { reward } from './progression.js'
 
 function spawn(stage, id) {
@@ -41,6 +41,8 @@ export class Area {
   }
 
   emit(data) {
+    data.atTime = this.now
+    data.zone = this.zone
     for (const p of this.players) p.send(data)
   }
 
@@ -108,9 +110,8 @@ export class Area {
       p.profile[key]--
       this.world.changed(p)
     } else if (key === 'dash') {
-      p.dash = 0.16
+      dash(p)
       p.invulnerable = Math.max(p.invulnerable, this.now + 0.34)
-      if (p.input.dir) p.dir = p.input.dir
     } else {
       p.lastAttack = this.now
       p.action = key
@@ -123,7 +124,7 @@ export class Area {
       }
     }
     p.ready[key] = this.now + skill.cd
-    this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: p.combo })
+    this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: p.combo, auto: quiet })
     if (!skill.reach) return
     const crit = key === 'slash' && p.combo === 3
     const halfWidth = this.isBoss ? 92 : 24
@@ -136,30 +137,15 @@ export class Area {
     }
   }
 
-  followGoal(p) {
-    const goal = p.goal
-    if (!goal) return p.input.dir
-    const enemy = this.mobs[goal.target]
-    if (enemy && !enemy.hp) { p.goal = null; return 0 }
-    const dx = (enemy ? enemy.x : goal.x) - p.x
-    if (Math.abs(dx) > (enemy ? 115 : 4)) return Math.sign(dx)
-    if (!enemy) { p.goal = null; return 0 }
-    if (dx) p.dir = Math.sign(dx)
-    if (Math.abs(p.y - enemy.y) > 80 && !this.isBoss) {
-      if (p.floor !== null) jump(p, p.y < enemy.y)
-      else if (p.vy > -130 && p.y > enemy.y) jump(p, false)
-    }
-    this.act(p, 'slash', true)
-    return 0
-  }
-
   tickPlayer(p) {
     if (p.dead) {
       if (this.now >= p.dead) this.revive(p)
       return
     }
     if (this.now - p.lastInput > 1.2) p.input = neutral()
-    move(p, this.stage, this.followGoal(p))
+    const dir = approach(p, this.mobs, this.isBoss)
+    if (dir === 0 && p.goal?.target != null) this.act(p, 'slash', true)
+    move(p, this.stage, dir)
     if (p.input.held) this.act(p, 'slash', true)
     if (p.actionUntil < this.now) p.action = null
     p.mp = Math.min(p.stats.mana, p.mp + 8 * STEP)

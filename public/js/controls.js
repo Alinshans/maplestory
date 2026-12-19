@@ -94,7 +94,7 @@ export class Controls {
       }
     })
     setInterval(() => {
-      if (this.down.size && game.ready) this.send()
+      if (this.down.size && game.ready) this.send(false, true)
     }, 260)
   }
 
@@ -120,10 +120,10 @@ export class Controls {
     button?.classList.toggle('pressed', on)
   }
 
-  send(stop = false) {
+  send(stop = false, heartbeat = false) {
     const keys = new Set(this.down.values())
     this.game.send('control', {
-      dir: keys.has('right') - keys.has('left'), climb: keys.has('down') - keys.has('up'), held: keys.has('slash'), stop,
+      dir: keys.has('right') - keys.has('left'), climb: keys.has('down') - keys.has('up'), held: keys.has('slash'), stop, heartbeat,
     })
   }
 

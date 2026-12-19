@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { stages, stats, STEP, WORLD, BOSS, clamp } from '../public/js/content.js'
+import { stages, stats, STEP, WORLD, BOSS } from '../public/js/content.js'
+import { control, destination, motionState } from '../public/js/movement.js'
 import { Saves } from './saves.js'
 import { Area } from './area.js'
 import { createProfile, equip } from './progression.js'
 
 const names = ['小风铃', '晴空', '夏橙', '星野', '小栗子', '风筝', '阿桃', '雨点', '半夏', '小满月', '阿枫', '椰子糖']
-const axis = n => (n === 1 || n === -1) ? n : 0
 const clean = s => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim() : ''
 
 export class World {
@@ -54,8 +54,9 @@ export class World {
     const attributes = stats(profile)
     const p = {
       id: randomUUID().slice(0, 10), key: save.key, profile, stats: attributes, send, replace, tab,
+      predicted: msg.protocol === 2, seq: 0, ackTick: this.ticks,
       hp: attributes.health, mp: attributes.mana, dead: 0, lastInput: this.time, lastHurt: -10,
-      lastAttack: -10, lastChat: -10, lastTravel: -10, lastNotice: -10, combo: 0, comboUntil: 0, ready: {},
+      lastAttack: -10, lastChat: -10, lastNotice: -10, combo: 0, comboUntil: 0, ready: {},
       notice: text => {
         if (this.time - p.lastNotice < 0.45) return
         p.lastNotice = this.time
@@ -99,10 +100,10 @@ export class World {
   travel(p, zone) {
     if (!Number.isInteger(zone) || zone < 0 || zone > BOSS || p.dead) return
     if (zone > p.profile.cleared) return p.notice('完成前一章主线后开启。')
-    if (zone === p.profile.zone || this.time - p.lastTravel < 0.55) return
-    p.lastTravel = this.time
+    if (zone === p.profile.zone) return
     p.area.leave(p)
     p.profile.zone = zone
+    p.ackTick = this.ticks
     this.areas[zone].enter(p)
     this.changed(p, true)
     this.frame(p)
@@ -111,19 +112,21 @@ export class World {
   receive(p, message) {
     if (this.peers.get(p.key) !== p) return
     const q = p.profile
+    // Acknowledge the last input edge, even if a cooldown or a platform
+    // prevents the predicted action. Heartbeats never move this anchor.
+    if (p.predicted && Number.isSafeInteger(message.seq) && message.seq > p.seq) {
+      p.seq = message.seq
+      p.ackTick = this.ticks
+    }
     switch (message.type) {
       case 'control': {
-        const { dir, climb, held } = message
-        p.input = { dir: axis(dir), climb: axis(climb), held: held === true }
+        control(p, message)
         p.lastInput = this.time
-        if (p.input.dir || p.input.climb || p.input.held || message.stop) p.goal = null
         break
       }
       case 'go': {
         if (p.dead) break
-        const { x, target } = message
-        if (Number.isInteger(target) && p.area.mobs[target]?.hp > 0) p.goal = { target }
-        else if (Number.isFinite(x)) p.goal = { x: clamp(x, 36, p.area.stage.width - 36) }
+        destination(p, message, p.area.stage, p.area.mobs)
         break
       }
       case 'act':
@@ -170,7 +173,8 @@ export class World {
   }
 
   frame(p, snapshot = p.area.snapshot()) {
-    p.send({ type: 'frame', at: this.time, ...snapshot, ready: p.ready })
+    const motion = p.predicted ? { ...motionState(p), seq: p.seq, elapsed: this.ticks - p.ackTick } : undefined
+    p.send({ type: 'frame', at: this.time, ...snapshot, ready: p.ready, motion })
   }
 
   tick() {
