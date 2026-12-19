@@ -207,5 +207,9 @@ test('one password-protected character follows the player between separate devic
     await other.locator('[data-action=logout]').click()
     await expect(other.locator('#entry')).toBeVisible()
     await expect(other.locator('#password')).toHaveValue('')
+    await signIn(page, account, false)
+    await expect(page.locator('#level')).toHaveText('Lv. 2')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#rtt')).toContainText('ms')
   } finally { await other.close() }
 })

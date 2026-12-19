@@ -35,6 +35,10 @@ export class Entry {
       this.game.connect({ name, password, mode: this.register ? 'register' : 'login',
         job: this.job, look: this.look, legacy: this.register && $('#inherit').checked ? this.legacy : undefined })
     }
+    this.refreshPopulation()
+  }
+
+  refreshPopulation() {
     fetch('/health', { cache: 'no-store' }).then(r => r.json()).then(info => {
       put($('#world-count'), info.online + ' 人在线')
     }).catch(() => {})

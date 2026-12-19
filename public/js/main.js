@@ -29,7 +29,6 @@ class Game {
     this.controls = new Controls(this)
     this.options()
     this.entry = new Entry(this, local('name'), session('guest') || local('token'))
-    if (session('message')) { this.entry.error(session('message')); session('message', null) }
     this.online = []
     this.lastZone = -1
     this.retries = 0
@@ -77,7 +76,7 @@ class Game {
       this.ready = false
       this.controls.stop()
       if (e.code === 4001) return this.signOut('此角色已在另一台设备登录。')
-      if (e.code === 4002) return location.reload()
+      if (e.code === 4002) return this.signOut()
       if (!this.token) return this.entry.error('无法连接到世界，请重试。')
       $('#curtain').classList.add('disconnect')
       this.error('与童年世界断开，正在重新连接…')
@@ -92,11 +91,30 @@ class Game {
     this.socket = null
     this.token = null
     if (wasPlaying) {
-      // Drop all local game state when another device takes over.
-      session('message', message)
-      return location.reload()
+      // The network can be congested when another device takes over. Never
+      // block the sign-out message on a reload of the artwork and modules.
+      this.id = this.profile = this.renderer.next = this.renderer.self = null
+      this.online = []
+      this.ui.logs = []
+      this.ui.setChat(false)
+      this.panels.close()
+      this.renderer.lastSlash = -2000
+      this.renderer.combo = 0
+      this.renderer.snapshots.frames = []
+      this.renderer.snapshots.events = []
+      this.renderer.prediction.p = null
+      this.renderer.prediction.pending = []
+      $('#panel-body').replaceChildren()
+      $('#toasts').replaceChildren()
+      $('#hud').hidden = $('#tooltip').hidden = $('#curtain').hidden = true
+      $('#curtain').classList.remove('disconnect')
+      $('#entry').hidden = false
+      $('#login-name').value = local('name') || ''
+      this.entry.resetButton()
+      this.entry.mode('login')
+      this.entry.refreshPopulation()
     }
-    this.entry.error(message)
+    if (message) this.entry.error(message)
   }
 
   error(text) {
@@ -120,6 +138,8 @@ class Game {
     if (this.entry.legacy && this.entry.register && $('#inherit').checked) {
       local('token', null)
       session('guest', null)
+      this.entry.legacy = null
+      $('.inherit').hidden = true
     }
     $('#password').value = ''
     $('#entry').hidden = true
