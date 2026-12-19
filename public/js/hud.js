@@ -202,6 +202,12 @@ export class HUD {
   }
 
   paint(me, frame, time) {
+    if (this.game.panels.name === 'settings') {
+      const { latency, renderer } = this.game
+      put($('#fps'), renderer.fps == null ? '测量中' : renderer.fps + ' FPS')
+      put($('#rtt'), latency == null ? '测量中' : latency + ' ms')
+      put($('#buffer'), Math.round(renderer.snapshots.delay * 1000) + ' ms')
+    }
     updateMeter(this.hp, me.hp, this.attributes.health)
     updateMeter(this.mp, me.mp, this.attributes.mana)
     for (const { key, cd } of this.fields) {

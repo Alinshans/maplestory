@@ -18,15 +18,18 @@ export class AudioEngine {
     this.zone = 0
     this.n = 0
     this.next = 0
+    // Opening the audio device can block the main thread for hundreds of
+    // milliseconds on a cold start. Do it while loading, never on a first jump.
+    if (this.settings.sound) this.prepare()
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.ctx?.suspend()
-      else this.resume()
+      else if (this.unlocked) this.resume()
     })
   }
 
-  resume() {
-    if (!window.AudioContext || !this.settings.sound || document.hidden) return
-    if (!this.ctx) {
+  prepare() {
+    if (this.ctx || !window.AudioContext) return
+    try {
       this.ctx = new AudioContext()
       this.music = this.ctx.createGain()
       this.sfx = this.ctx.createGain()
@@ -34,8 +37,16 @@ export class AudioEngine {
       this.sfx.connect(this.ctx.destination)
       this.next = this.ctx.currentTime + 0.1
       this.update()
+      if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {})
       setInterval(() => this.schedule(), 90)
-    }
+    } catch { this.ctx = null }
+  }
+
+  resume() {
+    if (!this.settings.sound || document.hidden) return
+    if (!this.ctx) this.prepare()
+    if (!this.ctx) return
+    this.unlocked = true
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
   }
 
@@ -62,7 +73,7 @@ export class AudioEngine {
   }
 
   schedule() {
-    if (this.ctx.state !== 'running' || !this.settings.sound || !this.settings.music) return
+    if (!this.unlocked || this.ctx.state !== 'running' || !this.settings.sound || !this.settings.music) return
     const time = this.ctx.currentTime
     const mode = this.zone >= 2 ? 1 : 0
     const shift = [0, 5, 3, -2, -5][this.zone]

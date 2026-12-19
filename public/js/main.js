@@ -107,6 +107,8 @@ class Game {
     if (this.guest) this.ui.log('系统', '本页使用独立的临时角色。')
     this.lastZone = this.profile.zone
     this.retries = 0
+    this.latency = null
+    this.send('ping', { t: performance.now() })
     this.renderer.recenter = true
     try {
       const [assets] = await Promise.all([this.assets, load(stages[this.profile.zone].art), ...(this.profile.zone > 1 ? [load('stone'), load('mage')] : [])])
@@ -150,7 +152,10 @@ class Game {
         this.renderer.event(data)
         break
       case 'notice': this.ui.toast(data.text); break
-      case 'pong': $('.signal').title = Math.round(performance.now() - data.t) + ' ms'; break
+      case 'pong':
+        this.latency = Math.max(0, Math.round(performance.now() - data.t))
+        $('.signal').title = '往返延迟 ' + this.latency + ' ms'
+        break
       case 'act':
       case 'hit':
       case 'hurt':

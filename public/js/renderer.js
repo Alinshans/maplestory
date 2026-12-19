@@ -110,6 +110,9 @@ export class Renderer {
     this.speech = new Map()
     this.actions = new Map()
     this.lastPaint = 0
+    this.fps = null
+    this.frameCount = 0
+    this.measureFrom = 0
     this.focus = null
     this.resize()
     addEventListener('resize', () => this.resize())
@@ -238,6 +241,16 @@ export class Renderer {
   draw(now) {
     requestAnimationFrame(at => this.draw(at))
     if (!this.next || !this.self || !this.game.ready) return
+    if (!this.measureFrom || now - this.lastPaint > 500) {
+      this.measureFrom = now
+      this.frameCount = 0
+      this.fps = null
+    } else this.frameCount++
+    if (now - this.measureFrom >= 1000) {
+      this.fps = Math.round(1000 * this.frameCount / (now - this.measureFrom))
+      this.frameCount = 0
+      this.measureFrom = now
+    }
     const delta = Math.min(0.1, (now - this.lastPaint) / 1000)
     this.lastPaint = now
     const t = now / 1000

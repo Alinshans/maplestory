@@ -68,7 +68,9 @@ function profile(q) {
 
 function settings(s) {
   const toggles = [['sound','开启声音'],['shake','战斗震动'],['particles','飘叶与星光'],['names','显示怪物名字']]
-  return '<div class="setting-list">' + toggles.map(([key,name]) =>
+  return '<div class="telemetry"><span>画面帧率<b id="fps">—</b></span><span>往返延迟<b id="rtt">—</b></span>' +
+    '<span>队友缓冲<b id="buffer">—</b></span></div><p class="muted fine">自己的动作立即显示，队友画面随网络波动自动缓冲。</p>' +
+    '<div class="setting-list">' + toggles.map(([key,name]) =>
     '<label class="row">' + name + '<input data-set="' + key + '" type="checkbox" ' + (s[key] ? 'checked' : '') + '></label>').join('') +
     [['music','音乐音量'],['effects','音效音量']].map(([key,name]) =>
       '<label class="row">' + name + ' <input type="range" data-set="' + key + '" min="0" max="100" value="' + s[key] + '"></label>').join('') +

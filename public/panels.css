@@ -53,6 +53,10 @@ input { accent-color: var(--gold); }
 input[type=checkbox] { width: 1.12rem; height: 1.12rem; }
 input[type=range] { width: 60%; }
 .setting-list label, .skill-row, .companion { padding: .73rem .2rem; border-bottom: 1px solid #d2cbf026; }
+.telemetry { display: flex; border-radius: .64rem; background: #0d162a73; padding: .65rem 0; text-align: center; color: #c6d1df; font-size: .83rem; }
+.telemetry span { flex: 1; }
+.telemetry span + span { border-left: 1px solid #d2cbf026; }
+#panel-body .telemetry b { color: var(--mint); font-size: 1rem; display: block; margin-top: .12rem; font-variant-numeric: tabular-nums; }
 .key-list { display: grid; gap: .58rem; margin-bottom: .8rem; }
 .skill-row .sprite { width: 2.4rem; height: 2.4rem; }
 .skill-row p { color: #d3deed; font-size: .87rem; }
