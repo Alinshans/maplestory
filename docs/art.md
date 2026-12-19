@@ -102,10 +102,20 @@ Row THREE: a plump caramel brown leather travel backpack with buckles ; an open 
 Row FOUR: crossed steel swords ; blue regal adventurer chestplate armor with gold trims ; pair of leather boots with winged cuffs ; a brilliant purple gemstone amulet on a gold chain.
 True transparent cutouts.
 
-## [public/art/moxian.webp](../public/art/moxian.webp)
+## [public/art/mage.webp](../public/art/mage.webp)
 
 透明图集或透明素材
 
 Use case: stylized-concept. A wide landscape single-row SPRITE SHEET, three evenly spaced separate poses of the SAME completely original fantasy RPG final boss creature on a genuinely transparent background. Gorgeous bright saturated, extremely detailed Japanese console pixel art, fine dark outlines with crisp stepped edges. Enchanting but powerful enemy in side-view 2D game. Three separate fully visible self-contained sprites, all centered in their own third of the sheet. Ample blank space between. No overlap, no shadows or effects outside body, no words, no scenery, no grid, no other characters.
 Original creature: a colossal regal clockwork OWL sorcerer floating, with a broad feathered body of midnight indigo and purple, celestial brass armor with engraved gold crescent decorations, blazing amber eyes behind a golden beak mask, elegant curved ear tufts, a clock face on the belly, small golden talons. Carries a huge magic conductor's baton in one wing, topped with a levitating turquoise crystal. No human body, no hood. Facing slightly to the LEFT. Large bold silhouette, aesthetic, premium game boss. 
 LEFT THIRD stationary first pose, wings tucked, glowing amber eyes, closed beak. MIDDLE THIRD same character with wings raised and beak open summoning a spell above its head, glowing cyan crystal. RIGHT THIRD same character becomes enraged, luminous pink cracks, bright magenta eyes, wings open, red-violet crystal. All sprites entirely in frame. Aspect ratio 3:1 wide.
+
+## [public/art/scenery.webp](../public/art/scenery.webp)
+
+透明图集或透明素材
+
+Use case: stylized-concept. Genuine transparent PNG square PIXEL ART fantasy 2D side-scrolling game prop atlas. Nine different isolated cutout props, laid out in a regular three by three grid. All complete objects facing the viewer IN FRONT ELEVATION, on their own invisible flat horizontal baseline. Each placed in center of its cell, perfectly separated with generous gutters. No background, no ground tiles, no grid lines, no shadows, no words, no people. Beautiful hand made high-end retro Japanese pixel art, natural saturated candy colors, crisp dark outlines and stepped pixel highlights, bright warm afternoon sunshine. 
+Top row left to right: A low wooden picket fence, grass and wild daisies at its foot; a tall cozy old street lamp on a wooden pole with a hanging golden glowing lantern and red pennant; an arrow-shaped wooden sign pointing to the right with a bright red right arrow symbol on its board, planted in a little patch of grass.
+Middle row left to right: A whimsical round lush green oak tree with twisted bark and trailing vines; a very pretty round autumn maple tree with vibrant orange ruby red leaves and little pumpkins at its foot; a dense bush of bright lime and emerald leaves with white daisies and pink wildflowers.
+Bottom row left to right: A small pile of wooden dock cargo crates and barrel with rope and life ring; a beautiful lush cluster of pointy glowing purple crystals and gold clock gears; a magical round arched stone portal with aqua swirl of light inside and blue glowing runes, beautiful gold wing ornaments on sides.
+Only objects, fully isolated on transparent alpha.

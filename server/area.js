@@ -1,0 +1,233 @@
+import { BOSS, GROUND, STEP, stages, skills, clamp } from '../public/js/content.js'
+import { jump, move, neutral, place } from './movement.js'
+import { reward } from './progression.js'
+
+function spawn(stage, id) {
+  const [home, ledge] = stage.nests[id]
+  const y = ledge === undefined ? GROUND : stage.ledges[ledge][1]
+  return {
+    id, home, x: home, y, hp: stage.hp, dir: -1, contributors: new Set(),
+    hitUntil: 0, respawn: 0, cast: null, nextCast: 0, cycle: 0,
+  }
+}
+
+export class Area {
+  constructor(zone, world) {
+    this.world = world
+    this.zone = zone
+    this.stage = stages[zone]
+    this.isBoss = zone === BOSS
+    this.players = new Set()
+    this.mobs = this.stage.nests.map((_, index) => spawn(this.stage, index))
+  }
+
+  get now() { return this.world.time }
+
+  enter(p) {
+    place(p, this.stage)
+    p.invulnerable = this.now + 2
+    this.players.add(p)
+    p.area = this
+    if (this.players.size > 1) {
+      // Stagger couriers at the post office, including simultaneous logins.
+      p.x -= 58 * ((this.players.size - 1) % 3)
+    }
+  }
+
+  leave(p) {
+    this.players.delete(p)
+    for (const mob of this.mobs) mob.contributors.delete(p.id)
+    if (!this.players.size) this.mobs = this.stage.nests.map((_, i) => spawn(this.stage, i))
+  }
+
+  emit(data) {
+    for (const p of this.players) p.send(data)
+  }
+
+  hit(p, mob, damage, critical) {
+    mob.hp = Math.max(0, mob.hp - damage)
+    mob.contributors.add(p.id)
+    mob.hitUntil = this.now + 0.16
+    this.emit({ type: 'hit', id: mob.id, by: p.id, x: mob.x, y: mob.y, damage, critical, kill: !mob.hp })
+    if (mob.hp) return
+    mob.respawn = this.now + (this.isBoss ? 12 : 5)
+    mob.cast = null
+    for (const ally of this.players) {
+      // Everyone who struck the boss gets full credit. Nearby players who are
+      // actually fighting can share a normal kill without competing for last hits.
+      const assist = !this.isBoss && Math.abs(ally.x - mob.x) <= 470 && this.now - ally.lastAttack < 3
+      if (!mob.contributors.has(ally.id) && !assist) continue
+      const result = reward(ally)
+      this.world.changed(ally, result.clear || result.levelUp)
+      ally.send(result)
+      if (result.levelUp) this.emit({ type: 'level', id: ally.id, level: ally.profile.level })
+    }
+  }
+
+  hurt(p, damage) {
+    if (p.invulnerable > this.now || p.dead) return
+    p.hp = Math.max(0, p.hp - damage)
+    p.invulnerable = this.now + 1.15
+    p.lastHurt = this.now
+    if (!p.hp) {
+      p.dead = this.now + 3
+      p.goal = null
+      p.input = neutral()
+    }
+    this.emit({ type: 'hurt', id: p.id, damage, x: p.x, y: p.y })
+  }
+
+  revive(p) {
+    if (!p.dead) return
+    place(p, this.stage)
+    p.hp = p.stats.health
+    p.mp = p.stats.mana
+    p.dead = 0
+    p.invulnerable = this.now + 3
+    p.send({ type: 'notice', text: '风铃为你恢复了全部体力，进度已保留。' })
+  }
+
+  act(p, key, quiet = false) {
+    if (p.dead) return
+    if (key === 'jump') {
+      if (jump(p, p.input.climb === 1)) this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y })
+      return
+    }
+    if (!Object.hasOwn(skills, key) || p.ready[key] > this.now) return
+    const skill = skills[key]
+    if (skill.cost > p.mp) {
+      if (!quiet) p.notice('魔法值不足，喝一瓶蓝药水吧。')
+      return
+    }
+    if (key === 'potion' || key === 'ether') {
+      const hp = key === 'potion'
+      if (!p.profile[key]) return p.notice('药水用完了，可以在背包补充。')
+      if (hp ? p.hp === p.stats.health : p.mp === p.stats.mana) return p.notice(hp ? '生命值已满' : '魔法值已满')
+      if (hp) p.hp = Math.min(p.stats.health, p.hp + Math.ceil(p.stats.health * 0.6))
+      else p.mp = p.stats.mana
+      p.profile[key]--
+      this.world.changed(p)
+    } else if (key === 'dash') {
+      p.dash = 0.16
+      p.invulnerable = Math.max(p.invulnerable, this.now + 0.34)
+      if (p.input.dir) p.dir = p.input.dir
+    } else {
+      p.lastAttack = this.now
+      p.action = key
+      p.actionUntil = this.now + 0.29
+      p.mp -= skill.cost
+      if (p.input.dir) p.dir = p.input.dir
+      if (key === 'slash') {
+        p.combo = this.now < p.comboUntil ? (p.combo % 3) + 1 : 1
+        p.comboUntil = this.now + 1
+      }
+    }
+    p.ready[key] = this.now + skill.cd
+    this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: p.combo })
+    if (!skill.reach) return
+    const crit = key === 'slash' && p.combo === 3
+    const halfWidth = this.isBoss ? 92 : 24
+    for (const mob of this.mobs) {
+      if (!mob.hp) continue
+      const dx = (mob.x - p.x) * p.dir
+      if (Math.abs(dx) > skill.reach + halfWidth || (key !== 'meteor' && dx < -halfWidth)) continue
+      if (Math.abs(mob.y - p.y) > skill.height + (this.isBoss ? 180 : 0)) continue
+      this.hit(p, mob, Math.round(p.stats.attack * skill.factor * (crit ? 2 : 1)), crit)
+    }
+  }
+
+  followGoal(p) {
+    const goal = p.goal
+    if (!goal) return p.input.dir
+    const enemy = this.mobs[goal.target]
+    if (enemy && !enemy.hp) { p.goal = null; return 0 }
+    const dx = (enemy ? enemy.x : goal.x) - p.x
+    if (Math.abs(dx) > (enemy ? 115 : 4)) return Math.sign(dx)
+    if (!enemy) { p.goal = null; return 0 }
+    if (dx) p.dir = Math.sign(dx)
+    if (Math.abs(p.y - enemy.y) > 80 && !this.isBoss) {
+      if (p.floor !== null) jump(p, p.y < enemy.y)
+      else if (p.vy > -130 && p.y > enemy.y) jump(p, false)
+    }
+    this.act(p, 'slash', true)
+    return 0
+  }
+
+  tickPlayer(p) {
+    if (p.dead) {
+      if (this.now >= p.dead) this.revive(p)
+      return
+    }
+    if (this.now - p.lastInput > 1.2) p.input = neutral()
+    move(p, this.stage, this.followGoal(p))
+    if (p.input.held) this.act(p, 'slash', true)
+    if (p.actionUntil < this.now) p.action = null
+    p.mp = Math.min(p.stats.mana, p.mp + 8 * STEP)
+    if (this.now - p.lastHurt > 4) p.hp = Math.min(p.stats.health, p.hp + 10 * STEP)
+  }
+
+  tickBoss(boss) {
+    const targets = [...this.players].filter(p => !p.dead && (boss.contributors.has(p.id) || p.x > 540))
+    if (!targets.length) {
+      boss.cast = null
+      boss.nextCast = this.now + 1
+      return
+    }
+    const rage = boss.hp <= this.stage.hp * 0.5
+    if (boss.cast) {
+      if (this.now < boss.cast.at) return
+      const { kind, centers, radius } = boss.cast
+      this.emit({ type: 'spell', ...boss.cast })
+      for (const p of this.players) {
+        const hit = kind === 'wave' ? p.y > GROUND - 85 : centers.some(x => Math.abs(p.x - x) < radius)
+        if (hit) this.hurt(p, this.stage.power + (rage ? 26 : 0))
+      }
+      boss.cast = null
+      boss.nextCast = this.now + (rage ? 1 : 1.7)
+    } else if (this.now >= boss.nextCast) {
+      const target = targets[boss.cycle % targets.length]
+      boss.dir = target.x < boss.x ? -1 : 1
+      const kind = ['bolt', 'wave', 'chord'][boss.cycle++ % 3]
+      const centers = kind === 'bolt' ? [target.x] : kind === 'wave' ? [] :
+        [target.x - 340, target.x, target.x + 340].map(x => clamp(x, 0, this.stage.width))
+      const duration = rage ? 1.05 : 1.4
+      boss.cast = { kind, centers, radius: kind === 'chord' ? 90 : 128, at: this.now + duration, duration }
+    }
+  }
+
+  tick() {
+    if (!this.players.size) return
+    for (const p of this.players) this.tickPlayer(p)
+    for (const mob of this.mobs) {
+      if (!mob.hp) {
+        if (mob.respawn <= this.now) this.mobs[mob.id] = spawn(this.stage, mob.id)
+        continue
+      }
+      if (this.isBoss) { this.tickBoss(mob); continue }
+      if (mob.hitUntil < this.now) {
+        const radius = mob.y === GROUND ? 72 : 48
+        mob.x += mob.dir * STEP * (25 + (mob.id % 4) * 5)
+        if (Math.abs(mob.x - mob.home) >= radius) mob.dir = Math.sign(mob.home - mob.x)
+      }
+      for (const p of this.players) {
+        if (Math.abs(p.x - mob.x) < 43 && Math.abs(p.y - mob.y) < 53) this.hurt(p, this.stage.power)
+      }
+    }
+  }
+
+  snapshot() {
+    return {
+      zone: this.zone,
+      players: [...this.players].map(p => ({
+        id: p.id, name: p.profile.name, level: p.profile.level, look: p.profile.look ?? 0,
+        x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, hp: Math.ceil(p.hp), maxHp: p.stats.health,
+        mp: Math.floor(p.mp), moving: p.moving, air: p.floor === null, ladder: !!p.ladder,
+        action: p.action, combo: p.combo, dash: p.dash > 0, dead: p.dead,
+      })),
+      mobs: this.mobs.map(m => ({
+        id: m.id, x: Math.round(m.x), y: m.y, hp: m.hp, dir: m.dir, hit: m.hitUntil > this.now,
+        cast: m.cast, respawn: m.respawn,
+      })),
+    }
+  }
+}
