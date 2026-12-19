@@ -1,60 +1,113 @@
-import { items, stats, stages, MAX_LEVEL, xpToLevel } from '../public/js/content.js'
+import { BOSS, CITY, chapters, stages, MAX_LEVEL } from '../public/js/atlas.js'
+import { baseStats, power, price, requiredLevel, slotNames, stats } from '../public/js/equipment.js'
+import { xpToLevel } from '../public/js/content.js'
+
+const fixed = (id, tier, slot) => ({ id, tier, slot, bonus: {}, grade: 0 })
 
 export function createProfile(name) {
   return {
-    name, level: 1, exp: 0, coins: 150, potion: 10, ether: 10,
-    zone: 0, kills: 0, cleared: 0, inventory: [0, 1, 2, 3], equipped: [0, 1, 2, 3],
-    autoEquip: true, totals: stages.map(() => 0),
+    schema: 3, name, job: 0, look: 0, level: 1, exp: 0, coins: 150, potion: 10, ether: 10,
+    zone: CITY, visited: [CITY], kills: 0, cleared: 0, completedHere: false,
+    inventory: slotNames.map((_, i) => fixed(i, 0, i)), equipped: slotNames.map((_, i) => i),
+    nextItem: slotNames.length, materials: {}, autoEquip: true, totals: stages.map(() => 0),
   }
 }
 
-export function equip(p, id) {
-  if (!p.profile.inventory.includes(id)) return false
-  const old = p.stats.health
-  p.profile.equipped[items[id].slot] = id
-  p.stats = stats(p.profile)
-  p.hp = Math.min(p.stats.health, p.hp + Math.max(0, p.stats.health - old))
+// Upgrade only after proving ownership. Preserve the four original equipment
+// slots, unlocked story landmarks, names, class and key bindings.
+export function upgrade(q) {
+  if (q.schema === 3) return false
+  const ids = [0,5,9,13,BOSS]
+  const passed = [0,1,3,5,10,11][q.cleared] ?? 0
+  const level = Math.max(q.level, Math.min(MAX_LEVEL, passed * 10))
+  const tier = Math.floor(level / 10)
+  const inventory = q.inventory.map(id => fixed(id, Math.min(tier, [0,1,3,5,7,10][Math.floor(id / 4)]), id % 4))
+  let nextItem = Math.max(...q.inventory) + 1
+  for (const slot of [4,5]) {
+    q.equipped.push(nextItem)
+    inventory.push(fixed(nextItem++, 0, slot))
+  }
+  const totals = stages.map(() => 0)
+  for (const [index, n] of q.totals.entries()) totals[ids[index]] = n
+  const zone = ids[q.zone] ?? CITY
+  Object.assign(q, {
+    schema: 3, inventory, level, totals, nextItem, materials: {}, cleared: passed, zone,
+    kills: Math.min(q.kills, (chapters[passed]?.count ?? 1) - 1),
+    visited: [...new Set([CITY, zone, ...ids.slice(0, q.cleared)])], completedHere: false,
+  })
   return true
 }
 
-export function reward(p) {
+export function refresh(p, fill = false) {
+  const old = p.stats
+  p.stats = stats(p.profile)
+  if (p.dead) return
+  p.hp = fill ? p.stats.health : Math.min(p.stats.health, p.hp * p.stats.health / old.health)
+  p.mp = fill ? p.stats.mana : Math.min(p.stats.mana, p.mp * p.stats.mana / old.mana)
+}
+
+export function equip(p, id) {
   const q = p.profile
-  const { zone } = q
-  const stage = stages[zone]
+  const item = q.inventory.find(gear => gear.id === id)
+  if (!item || requiredLevel(item.tier) > q.level) return false
+  q.equipped[item.slot] = id
+  refresh(p)
+  return true
+}
+
+export function sell(p, id) {
+  const q = p.profile
+  const item = q.inventory.find(gear => gear.id === id)
+  if (!item || q.equipped.includes(id)) return false
+  q.coins += price(item)
+  q.inventory.splice(q.inventory.indexOf(item), 1)
+  return true
+}
+
+export function optimize(q) {
+  const best = q.equipped.map(id => q.inventory.find(item => item.id === id))
+  for (const item of q.inventory) {
+    if (requiredLevel(item.tier) > q.level) continue
+    const prev = best[item.slot]
+    if (!prev || power(item) > power(prev)) best[item.slot] = item
+  }
+  q.equipped = best.map(item => item.id)
+}
+
+export function rollGear(id, tier, slot, random = Math.random) {
+  const gear = fixed(id, tier, slot)
+  const rate = random() * 0.42 - 0.15
+  for (const [key, value] of Object.entries(baseStats(tier, slot))) {
+    const strength = rate + (random() - 0.5) * 0.06
+    gear.bonus[key] = Math.round(strength * Math.max(6, value))
+  }
+  gear.grade = rate < 0 ? 0 : rate < 0.07 ? 1 : rate < 0.15 ? 2 : rate < 0.21 ? 3 : rate < 0.25 ? 4 : 5
+  return gear
+}
+
+export function reward(p, mob) {
+  const q = p.profile
   const levelBefore = q.level
-  const coins = 24 * (zone + 1)
-  const xp = q.level === MAX_LEVEL ? 0 : stage.xp
-  q.coins += coins
+  const chapter = chapters[q.cleared]
+  const index = q.cleared
+  const eligible = chapter?.zones.includes(q.zone) && (!chapter.boss || mob.boss)
+  const clear = !!eligible && ++q.kills >= chapter.count
+  if (clear) {
+    q.cleared++
+    q.completedHere = true
+    q.kills = 0
+  }
+  q.totals[q.zone]++
+  const xp = q.level === MAX_LEVEL ? 0 : Math.round(xpToLevel(mob.level) * (mob.boss ? 3.4 : 1.03))
   q.exp += xp
   while (q.level < MAX_LEVEL && q.exp >= xpToLevel(q.level)) {
     q.exp -= xpToLevel(q.level++)
   }
+  // Chapter rewards bring a first-timer up to the next region's level.
+  if (clear) q.level = Math.min(MAX_LEVEL, Math.max(q.level, q.cleared * 10))
   if (q.level === MAX_LEVEL) q.exp = 0
   const levelUp = q.level > levelBefore
-
-  // Guarantee a new weapon on entry, then cycle armor, boots and amulet.
-  // Duplicate finds turn into coins so a backpack never needs cleanup.
-  const slot = q.totals[zone]++ % 4
-  const id = (zone + 1) * 4 + slot
-  const drop = !q.inventory.includes(id)
-  let equipped = false
-  if (drop) {
-    q.inventory.push(id)
-    if (q.autoEquip && q.equipped[slot] < id) equipped = equip(p, id)
-  } else q.coins += 15
-  if (q.totals[zone] % 3 === 0) { q.potion++; q.ether++ }
-
-  // "cleared" is the number of finished chapters. Only progress the
-  // current frontier, so revisiting any area preserves the unfinished goal.
-  const clear = q.cleared === zone && ++q.kills >= stage.count
-  if (clear) {
-    q.cleared++
-    q.kills = 0
-  }
-  p.stats = stats(q)
-  if (levelUp || clear) {
-    p.hp = p.stats.health
-    p.mp = p.stats.mana
-  }
-  return { type: 'reward', xp, coins: coins + (drop ? 0 : 15), item: drop ? id : null, equipped, levelUp, clear, zone }
+  if (levelUp && q.autoEquip) optimize(q)
+  if (levelUp || clear) refresh(p, true)
+  return { type: 'reward', xp, levelUp, clear, index, zone: q.zone }
 }

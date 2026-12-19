@@ -1,7 +1,7 @@
 export const art = {}
 // Sprite rectangles stay in the original artboard coordinates. A client
 // with a previously cached, higher-density WebP can use the same layout.
-const boardWidths = { abilities: 1254, hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
+const boardWidths = { supplies: 1254, wildlife: 1254, guardians: 1254, abilities: 1254, hero: 1254, creatures: 1254, icons: 1254, scenery: 1254, cottage: 1536 }
 Object.assign(boardWidths, {
   conductor: 1254, run: 1774, strike: 1774, jump: 1774, ranger: 1254,
   'ranger-run': 1774, 'ranger-strike': 1774, 'ranger-jump': 1774,
@@ -60,18 +60,37 @@ const frames = {
   icons: Array.from({ length: 16 }, (_, i) => [i % 4 * 313.5, Math.floor(i / 4) * 313.5, 313.5, 313.5]),
 }
 
-frames.abilities = frames.icons
+frames.abilities = frames.supplies = frames.icons
+frames.guardians = [[2,0,566,595],[584,86,670,504],[0,599,578,633],[578,596,676,641]]
+frames.wildlife = [
+  [16,10,281,300],[316,13,292,298],[633,32,278,279],[943,28,307,281],
+  [10,337,300,275],[311,335,304,270],[619,330,307,278],[930,328,318,286],
+  [19,626,292,299],[329,623,273,300],[634,619,279,310],[946,649,296,270],
+  [3,947,307,294],[312,942,306,301],[621,942,315,302],[939,938,315,302],
+]
 
 export function frameHeight(name, index) {
   return frames[name][index][3]
 }
 
+const pending = new Map()
 export function load(name) {
-  if (art[name]) return art[name].decode()
+  if (pending.has(name)) return pending.get(name)
+  if (art[name]?.complete && art[name].naturalWidth) return Promise.resolve()
   const image = new Image()
   image.src = '/art/' + name + '.webp'
   art[name] = image
-  return image.decode().catch(err => { delete art[name]; throw err })
+  const promise = image.decode().catch(err => { delete art[name]; throw err })
+    .finally(() => pending.delete(name))
+  pending.set(name, promise)
+  return promise
+}
+
+export function areaArt(stage) {
+  const list = [stage.art]
+  if (stage.theme > 1) list.push('stone')
+  if (stage.boss) list.push(...(stage.art === 'throne' ? ['mage','conductor'] : ['guardians']))
+  return list
 }
 
 export function sprite(ctx, name, index, x, y, height, flip = false, width) {

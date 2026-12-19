@@ -370,3 +370,14 @@ kbd { font: 700 .84rem/1.35 system-ui,sans-serif; color: #ffe4ac; border-radius:
   .skill:nth-child(9), .skill:nth-child(5) { margin-left: .12rem; }
   #name { max-width: 6.1rem; }
 }
+.supplies { background-image: url(/art/supplies.webp); }
+#zone-status { font-size: .73rem; color: #ffdf96; white-space: nowrap; }
+#zone-status.safe { color: var(--mint); }
+#mini-wrap.closed #zone-status { display: none; }
+.zone-link { gap: .29rem; white-space: nowrap; }
+.zone-link svg { flex: none; }
+#boss b { white-space: nowrap; }
+@media(max-width: 870px) {
+  #zone-status { display: none; }
+  #boss b, #boss-pct, #boss-phase { font-size: .82rem; }
+}

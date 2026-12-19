@@ -1,5 +1,7 @@
-import { stages, BOSS, GROUND, clamp, questStatus, skillsFor } from './content.js'
-import { art, load, sprite } from './art.js'
+import { creature, chapters } from './atlas.js'
+import { drawLoot } from './loot-view.js'
+import { stages, BOSS, GROUND, clamp, skillsFor } from './content.js'
+import { art, load, areaArt, sprite } from './art.js'
 import { box, ellipse, label, plaque, glow, font } from './drawing.js'
 import { backdrop, landscape, ambience, minimap } from './scenery.js'
 import { Effects, danger } from './effects.js'
@@ -52,7 +54,19 @@ function player(c, p, mine, t, now, speech, zone, animation, attackStart, tagShi
 function monster(c, m, zone, t, targeted, names) {
   if (!m.hp) return
   const stage = stages[zone]
-  const frac = m.hp / stage.hp
+  const info = creature(stage,m.id)
+  const frac = m.hp / info.maxHp
+  if (m.boss && zone !== BOSS) {
+    const { sprite: frame } = stage.boss
+    const h = [196,155,192,211][frame]
+    const y = m.y - (m.cast ? 2 : 0)
+    ellipse(c, m.x, m.y + 1, 90, 10, '#181329aa')
+    glow(c, m.x, y - 91, 167, m.cast ? '#ff366dae' : '#f7bf554d')
+    sprite(c, 'guardians', frame, m.x, y, h, m.dir === 1)
+    if (m.hit) glow(c, m.x, y - 95, 92, '#ffeb9980')
+    plaque(c, 'Lv.' + info.level + ' ' + info.name, m.x, y - h - 22, '#ffdd86', '#421829e8', 14)
+    return
+  }
   if (zone === BOSS) {
     const enraged = frac <= 0.5
     const y = m.y - 11 + 8 * Math.cos(t * 2.1)
@@ -74,22 +88,23 @@ function monster(c, m, zone, t, targeted, names) {
     return
   }
   const time = t + m.id * 1.914
-  const flying = zone > 1
+  const flying = [6,11,14,18,19].includes(info.kind)
   const cycle = time % 2.4
-  const hop = cycle < 0.55 ? Math.sin(cycle / 0.55 * Math.PI) * 19 : 0
-  const lift = flying ? 23 + 7 * Math.sin(time * 3) : hop
-  const index = zone ? zone + 2 : m.hit || cycle > 2.15 ? 1 : hop > 4 ? 2 : 0
+  const hop = cycle < 0.55 ? Math.sin(cycle / 0.55 * Math.PI) * 15 : 0
+  const lift = flying ? 20 + 7 * Math.sin(time * 3) : hop
+  const kind = info.kind
+  const index = kind === 16 ? m.hit || cycle > 2.15 ? 1 : hop > 4 ? 2 : 0 : kind >= 17 ? kind - 14 : kind
   const y = m.y - lift
-  const h = [55, 46, 56, 58, 56, 56][index]
+  const h = kind === 16 && index === 1 ? 47 : 55 + Math.floor(info.level / 10)
   ellipse(c, m.x, m.y + 1, 25 - lift * 0.2, 5, '#32232f57')
   if (m.hit) c.globalAlpha = 0.72
-  sprite(c, 'creatures', index, m.x, y, h, m.dir === 1)
+  sprite(c, kind < 16 ? 'wildlife' : 'creatures', index, m.x, y, h, m.dir === 1)
   c.globalAlpha = 1
   if (targeted || m.hit || frac < 1) {
     box(c, m.x - 27, y - h - 11, 54, 7, 2, '#212133', '#fff9e8ae')
     box(c, m.x - 25, y - h - 9, 50 * frac, 3, 1, '#ff6b5c')
   }
-  if (names || targeted) plaque(c, stage.enemy, m.x, m.y + 15, '#fff9e6', 'rgba(31,35,48,.73)', 12)
+  if (names || targeted) plaque(c, 'Lv.' + info.level + ' ' + info.name, m.x, m.y + 15, '#fff9e6', 'rgba(31,35,48,.73)', 12)
 }
 
 export class Renderer {
@@ -151,8 +166,10 @@ export class Renderer {
       this.prediction.reset(data, self, time)
       this.snapshots.reset(data, time)
       this.cooldowns = {}
-      const name = stages[data.zone].art
-      if (!art[name]) load(name).catch(() => this.game.error('场景加载失败，请刷新重试'))
+      this.drops = []
+      this.collected = []
+      const stage = stages[data.zone]
+      for (const name of areaArt(stage)) if (!art[name]) load(name).catch(() => this.game.error('场景加载失败，请刷新重试'))
     } else {
       this.prediction.accept(data, self, time)
       this.snapshots.push(data, time)
@@ -165,6 +182,11 @@ export class Renderer {
     minimap(this.mini, data, this.game.id)
   }
 
+  collect(items) {
+    const time = performance.now()
+    for (const d of items) this.collected.push({ ...d, time })
+  }
+
   input(msg) {
     if (!this.prediction.p || this.self.dead) return
     const now = performance.now()
@@ -173,6 +195,7 @@ export class Renderer {
       if (!msg.heartbeat) this.prediction.command(msg, now)
       return
     }
+    if (type === 'act' && stages[this.next.zone].safe && ['slash','gale','meteor','special','nova'].includes(key)) return
     if (type !== 'act' || key === 'potion' || key === 'ether') return
     const skills = skillsFor(this.self)
     if (key !== 'jump' && (this.cooldowns[key] > now || this.self.mp < skills[key].cost ||
@@ -226,12 +249,16 @@ export class Renderer {
     const { zone, mobs } = this.next
     const stage = stages[zone]
     if (Math.abs(x - stage.npcX) < 47 && y > GROUND - 131 && y < GROUND + 32) return { kind: 'npc' }
-    if (zone !== BOSS && Math.abs(x - (stage.width - 102)) < 78 && y > GROUND - 187 && y < GROUND + 22) {
-      return { kind: 'portal' }
+    if (stage.safe && Math.abs(x - 929) < 50 && y > GROUND - 132 && y < GROUND + 27) return { kind: 'shop' }
+    const gate = stage.portals.find(g => Math.abs(x - g.x) < 47 && y > g.y - (g.y === GROUND ? 155 : 120) && y < g.y + 16)
+    if (gate) return { kind: 'portal', zone: gate.target }
+    for (const drop of this.drops) {
+      if (Math.abs(x - drop.x) < 17 && y >= drop.y - 35 && y <= drop.y + 4) return { kind: 'loot', drop: drop.id, x: drop.x }
     }
-    for (const m of mobs) {
+    for (let i = mobs.length - 1; i >= 0; i--) {
+      const m = mobs[i]
       if (!m.hp) continue
-      const boss = zone === BOSS
+      const boss = m.boss
       if (Math.abs(x - m.x) < (boss ? 158 : 46) && y > m.y - (boss ? 302 : 106) && y < m.y + 28) {
         return { kind: 'enemy', target: m.id }
       }
@@ -263,7 +290,7 @@ export class Renderer {
     const playback = this.snapshots.sample(now, e => this.play(e))
     const players = playback.players.filter(p => p.id !== game.id)
     const me = this.prediction.sample(now, this.self)
-    if (this.prediction.p && !me.dead && this.prediction.p.input.held && now - this.lastSlash >= 365) {
+    if (this.prediction.p && !stage.safe && !me.dead && this.prediction.p.input.held && now - this.lastSlash >= 365) {
       this.localAction('slash', now)
     }
     this.displayed = me
@@ -282,7 +309,7 @@ export class Renderer {
     backdrop(c, view, zone)
     if (game.settings.shake && fx.shake > 0.1) c.translate(fx.shake * Math.sin(now), fx.shake * Math.cos(now * 0.34))
     fx.shake *= Math.exp(-delta * 17)
-    landscape(c, view, zone, t, questStatus(game.profile).done, game.controls.key('interact'))
+    landscape(c, view, zone, t, chapters[game.profile.cleared]?.zone, game.controls.key('interact'))
     if (game.settings.particles) ambience(c, view, zone, t)
     for (const mob of playback.mobs) {
       // Motion is buffered, but HP, boss tells and targeting use the latest
@@ -293,6 +320,7 @@ export class Renderer {
       }
       if (m.cast) danger(c, m, this.serverTime, stage.width)
     }
+    drawLoot(c, this, me, now)
     const seen = new Set()
     const tags = [me]
     for (const p of [...players, me]) {

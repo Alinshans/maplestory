@@ -1,5 +1,5 @@
 import { $, $$ } from './hud.js'
-import { BOSS } from './content.js'
+
 
 import { defaultKeys, keyLabel, resolveKey, swapKey, validBindings } from './keymap.js'
 
@@ -103,12 +103,10 @@ export class Controls {
       if (!game.ready || e.button !== 0) return
       const target = game.renderer.at(e.clientX, e.clientY)
       if (!target) return
-      const { zone, cleared } = game.profile
       if (target.kind === 'npc') game.panels.open('quest')
-      else if (target.kind === 'portal') {
-        if (zone < cleared && zone < BOSS) game.panels.travel(zone + 1)
-        else game.panels.open('quest')
-      } else {
+      else if (target.kind === 'shop') game.panels.shop()
+      else if (target.kind === 'portal') game.panels.travel(target.zone)
+      else {
         game.send('go', target)
         game.renderer.focus = { ...target, start: performance.now() }
       }

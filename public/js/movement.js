@@ -106,7 +106,7 @@ export function approach(p, mobs, boss) {
   if (Math.abs(dx) > (enemy ? Math.max(115, (p.stats.reach ?? 180) - 65) : 4)) return Math.sign(dx)
   if (!enemy) { p.goal = null; return 0 }
   if (dx) p.dir = Math.sign(dx)
-  if (Math.abs(p.y - enemy.y) > 80 && !boss) {
+  if (Math.abs(p.y - enemy.y) > 80 && !boss && !enemy.boss) {
     if (p.floor !== null) jump(p, p.y < enemy.y)
     else if (p.vy > -130 && p.y > enemy.y) jump(p, false)
   }

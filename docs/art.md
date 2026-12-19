@@ -234,3 +234,57 @@ Row 2: curved sharp ivory monster claw; red and white striped fox tail; shimmeri
 Row 3: emerald dragon scale; small intricate brass gear; glowing red and orange ember rock; spiky sky blue ice crystal.
 Row 4: royal golden branching antler with three crimson leaves; a large red crab pincher with golden band; intricate glowing orange lava furnace core inside brass cage; purple dragon wing.
 Adorable, juicy and high contrast. Genuine isolated alpha transparency.
+
+## [public/art/grove.webp](../public/art/grove.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: A secret luminous emerald forest clearing at dusk. Cozy tiny shuttered mailboxes in hollows of enormous old mossy trees, elegant wooden suspension bridges high above an emerald waterfall, tiny floating gold fireflies. Azure cyan shafts of sunlight filter diagonally towards the waterfall through a cathedral of green leaves. Soft backlit verdant and teal silhouettes, scattered warm sparkling gold windows tucked into high tree trunks. A fantasy forest post office far away in the canopy.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.
+
+## [public/art/ocean.webp](../public/art/ocean.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: A fantastical coral bay at noon viewed over a shallow turquoise lagoon, bright pearly sand bars under clear water, a few huge sparkling pastel pink and fire orange coral formations emerging from the sea like trees along the edges. An ivory spiral shell palace with mint spires, sailing ships and a tiny distant lighthouse on white chalk cliffs. Above the horizon, blue and lemon paragliders under towering marshmallow clouds. Sunlit golds, teal and baby blue. The focal area is lively but open.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.
+
+## [public/art/ember.webp](../public/art/ember.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: The red volcanic smithy at night. Gorgeous huge industrial fantasy forge built into the caldera of a volcano. Massive silhouettes of arches, chains, forge chimneys and enormous water wheels turning rivers of bright molten gold falling from basalt mountains far behind the fighting plane. Burgundy, vermilion glow, deep cobalt shadows, tiny glowing sparks against purple smoke. Enormous brilliantly backlit stone arches around a central furnace opening like a sunset. A hint of aged brass.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.
+
+## [public/art/ice.webp](../public/art/ice.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: A majestic snow-covered alpine valley in blue twilight as the vast green and violet aurora curtains swirl above snowcapped peaks. A tiny warm golden mountain village beside a shimmering frozen waterfall and icy crystalline glacier cliffs. Frost-covered blue spruce boughs frame the far edges, softly falling snowflakes, indigo sky with little twinkling stars. Clean cool atmosphere, glacial turquoise and warm yellow window lights.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.
+
+## [public/art/astral.webp](../public/art/astral.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: An enchanted moonlit wisteria garden constructed on floating stone islands among heavenly clouds above the city. Cascades of violet flower vines frame the top corners. In the middle distance a path of broken ivory arches weaves through lilac trees, a giant gilded bronze astronomical armillary sphere floats over a classical Greek observatory, waterfalls flow into a bottomless sea of lavender clouds. Luminous crescent moon and distant stars, pink gradient at horizon, atmospheric midnight cobalt sky.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.
+
+## [public/art/abyss.webp](../public/art/abyss.webp)
+
+场景插画
+
+Use case: illustration-story. Asset type: wide landscape BACKGROUND layer for a lovingly hand-crafted ORIGINAL side-scrolling two-dimensional pixel-art fantasy action RPG. Create a full bleed 16:9 wide illustration, no lettering, no interface, no characters, no borders.
+Scene: The menacing final approach to an ancient dragon's mountain lair. Giant luminous red eclipse ring over a gothic gothic fortress of dark sky-blue stone with crimson stained glass windows atop a distant pointed basalt peak. Huge sleeping broken dragon statues and thin rocky spires framing each side, crimson faraway waterfalls, black rose vines, tiny golden sparks over a sea of muted purple clouds. Elegant magenta and garnet palette, severe atmospheric contrast, deep dramatic moonlight.
+Composition: The setting is distant midground and background behind the playable level. Open scenic vista, breathable luminous focal area in upper center. Main landmarks around the middle third, let atmosphere separate the layers. The bottommost 20 percent is behind game terrain. No close foreground objects or ground plane, NO player, no sprites, no flat platform, no typography.
+Art direction: gorgeous vibrant premium Japanese 2D 16-bit pixel game environment, crisp chunky stepped silhouette edges, visible small colored square clusters, sophisticated lighting, atmospheric perspective with detailed puffy clouds. Extremely charming, radiant and optimistic. High variety pixel artistry. NOT vector, not photorealistic, no grain, no color banding or broad flat areas. No logos.

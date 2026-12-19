@@ -1,4 +1,4 @@
-import { BOSS, GROUND, stages } from './content.js'
+import { GROUND, stages } from './content.js'
 import { art, sprite } from './art.js'
 import { box, ellipse, glow, label, plaque, sparkle, TAU } from './drawing.js'
 
@@ -29,7 +29,7 @@ export function backdrop(c, view, zone) {
   const x = left - (width - w) * (0.35 + 0.3 * left / Math.max(1, stage.width - w))
   const y = top - (height - h) * 0.58
   c.drawImage(image, x, y, width, height)
-  if (zone >= 3) {
+  if (stage.theme >= 3) {
     c.fillStyle = '#18133340'
     c.fillRect(left, top, w, h)
   }
@@ -60,27 +60,29 @@ function ladder(c, x, y) {
   }
 }
 
-export function landscape(c, view, zone, t, done, interact) {
+export function landscape(c, view, zone, t, objective, interact) {
   const stage = stages[zone]
-  const stone = zone > 1
+  const stone = stage.theme > 1
   const texture = stone ? 'stone' : 'terrain'
   const { left, top, w, h } = view
-  if (zone === 0 && left < 500) sprite(c, 'cottage', 0, 155, GROUND + 7, 338)
-  for (const [i, x, height] of props[zone]) {
+  if ((zone === 0 || stage.safe) && left < 500) sprite(c, 'cottage', 0, 155, GROUND + 7, 338)
+  for (const [i, x, height] of props[stage.theme]) {
     if (x + height < left || x - height > left + w) continue
     sprite(c, 'scenery', i, x, GROUND + 5, height)
     if (i === 1) glow(c, x + height * 0.19, GROUND - height * 0.62, 36, '#ffb6388a')
   }
 
-  if (zone !== BOSS) {
-    const x = stage.width - 102
-    sprite(c, 'scenery', 8, x, GROUND + 5, 143)
-    glow(c, x, GROUND - 56, 95, done ? '#7cfffcc5' : '#4dbde86a')
-    for (let i = 0; i < 14; i++) {
-      const a = (i * 571 + t * 43) % 114
-      sparkle(c, x + Math.cos(i * 51 + t) * 43, GROUND - a, Math.sin(a / 114 * Math.PI) * 6, '#edffff')
+  for (const {x, y, target} of stage.portals) {
+    if (x < left - 110 || x > left + w + 110) continue
+    const active = objective === target
+    const h = y === GROUND ? 128 : 95
+    sprite(c, 'scenery', 8, x, y + 4, h)
+    glow(c, x, y - h * 0.4, 81, active ? '#ffdf65d7' : '#4dbde881')
+    for (let i = 0; i < 11; i++) {
+      const a = (i * 571 + t * 43) % (h * 0.8)
+      sparkle(c, x + Math.cos(i * 51 + t) * 32, y - a, Math.sin(a / h * Math.PI) * 5, '#edffff')
     }
-    plaque(c, done ? interact + '  ' + stages[zone + 1].name : '完成主线开启', x, GROUND - 158, done ? '#ffef86' : 'white')
+    plaque(c, interact + '  ' + stages[target].name, x, y - h - 13, active ? '#ffef86' : 'white')
   }
 
   // The lower soil extends behind the HUD and into tall portrait viewports.
@@ -114,7 +116,14 @@ export function landscape(c, view, zone, t, done, interact) {
   plaque(c, stage.npc, stage.npcX, GROUND + 17, '#ffe785')
   const qy = y - 105 + 3 * Math.sin(t * 3.3)
   glow(c, stage.npcX, qy, 29, '#fff68688')
-  label(c, done ? '✓' : '!', stage.npcX, qy, 32, done ? '#a1ff93' : '#ffde35', '#6e350b', 1000)
+  label(c, objective == null ? '✓' : '!', stage.npcX, qy, 32, '#ffde35', '#6e350b', 1000)
+  if (stage.safe) {
+    sprite(c, 'scenery', 1, 1023, GROUND + 2, 192)
+    ellipse(c, 929, GROUND + 1, 31, 5, '#29162c54')
+    sprite(c, 'creatures', stage.guide === 7 ? 8 : 7, 929, y, 82)
+    plaque(c, '补给商人', 929, GROUND + 17, '#a3fff3')
+    sprite(c, 'icons', 4, 929, y - 89, 34)
+  }
 }
 
 export function ambience(c, view, zone, t) {
@@ -126,17 +135,17 @@ export function ambience(c, view, zone, t) {
     const speed = 14 + i % 17
     const x = left - 20 + ((phase + t * speed + Math.sin(t + i) * 8 + w * 3 - left * 0.29) % (w + 40))
     const y = top + (phase * 0.761 + t * (speed - 9)) % height
-    if (i % 4 === 0 && zone < 2) {
+    if (i % 4 === 0 && stages[zone].theme < 2) {
       c.save()
       c.translate(x, y)
       c.rotate(t * 1.7 + i)
-      c.fillStyle = zone === 1 ? '#ff6f2bea' : '#95cf42e6'
+      c.fillStyle = stages[zone].theme === 1 ? '#ff6f2bea' : '#95cf42e6'
       c.fillRect(-5, -1, 10, 3)
       c.fillRect(-2, -3, 5, 7)
       c.restore()
     } else {
       const r = (1 + Math.sin(t * 1.9 + i * TAU / 7)) * 2.6
-      sparkle(c, x, y, r, zone >= 3 ? '#ffdf99db' : '#fffceabe')
+      sparkle(c, x, y, r, stages[zone].theme >= 3 ? '#ffdf99db' : '#fffceabe')
     }
   }
 }
@@ -157,9 +166,10 @@ export function minimap(c, frame, selfId) {
   for (const [x, y, w] of [[0, GROUND, stage.width], ...stage.ledges]) {
     box(c, X(x), Y(y), w * sx, 7, 3, '#e7c992', '#fff6ca', 1)
   }
-  if (frame.zone !== BOSS) box(c, X(stage.width - 102) - 6, Y(GROUND) - 15, 12, 15, 4, '#7bfffc', '#073552', 2)
+  for (const gate of stage.portals) box(c, X(gate.x) - 6, Y(gate.y) - 15, 12, 15, 4, '#7bfffc', '#073552', 2)
+  if (stage.safe) ellipse(c, X(929), Y(GROUND) - 9, 6, 6, '#70f98a')
   for (const mob of frame.mobs) {
-    if (mob.hp) ellipse(c, X(mob.x), Y(mob.y) - 7, 4, 4, '#ff8971')
+    if (mob.hp) ellipse(c, X(mob.x), Y(mob.y) - 7, mob.boss ? 10 : 4, mob.boss ? 10 : 4, mob.boss ? '#ff3158' : '#ff8971')
   }
   ellipse(c, X(stage.npcX), Y(GROUND) - 9, 6, 6, '#70f98a')
   for (const p of frame.players) {

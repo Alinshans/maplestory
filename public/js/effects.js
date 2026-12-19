@@ -1,4 +1,4 @@
-import { GROUND } from './content.js'
+import { GROUND, stages } from './content.js'
 import { sprite } from './art.js'
 import { jobs } from './jobs.js'
 import { box, ellipse, glow, label, sparkle, TAU } from './drawing.js'
@@ -214,9 +214,9 @@ function effect(c, e, t) {
       fill.addColorStop(0, '#f2009400')
       fill.addColorStop(1, '#ff3383ce')
       c.fillStyle = fill
-      c.fillRect(0, GROUND - 94, 1560, 96)
+      c.fillRect(0, GROUND - 94, e.width, 96)
       for (let i = 0; i < 72; i++) {
-        sparkle(c, (i * 167) % 1560, GROUND - t * (85 + i % 12 * 6), 10, '#ffccf0')
+        sparkle(c, (i * 167) % e.width, GROUND - t * (85 + i % 12 * 6), 10, '#ffccf0')
       }
     } else {
       for (const x of e.centers) {
@@ -277,7 +277,7 @@ export class Effects {
       y = p.y
       life = 1.15
     } else if (event.type === 'hit') {
-      if (frame.zone === 4) height = 172
+      if (frame.mobs[event.id]?.boss) height = 172
       const last = this.active.findLast(e => e.type === 'hit' && e.id === event.id && e.ally === ally)
       lane = ally ? (last?.lane > 0 ? -56 : 56) : (last?.lane < 0 ? 28 : -18)
       if (!ally && (event.critical || event.kill)) this.shake = 3
@@ -291,7 +291,7 @@ export class Effects {
       life = { slash: 0.29, dash: 0.24, gale: 0.51, meteor: 0.76, jump: 0.3 }[event.key] || 0.65
     }
     const job = event.type === 'act' ? frame.players.find(p => p.id === event.id)?.job ?? 0 : 0
-    this.active.push({ ...event, x, y, life, height, lane, ally, job, start: performance.now() })
+    this.active.push({ ...event, width: stages[frame.zone].width, x, y, life, height, lane, ally, job, start: performance.now() })
     if (this.active.length > 140) this.active.shift()
   }
 

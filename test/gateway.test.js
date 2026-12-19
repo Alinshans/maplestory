@@ -37,7 +37,7 @@ test('one HTTP port serves world status and JSON WebSocket messages', async t =>
   await once(ws, 'close')
 })
 
-const credentials = { protocol: 3, mode: 'register', name: '红杉', password: 'local-only-test-password', job: 1, look: 1 }
+const credentials = { protocol: 4, mode: 'register', name: '红杉', password: 'local-only-test-password', job: 1, look: 1 }
 test('legacy save is claimable only once and the new password profile survives restart', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'childhood-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

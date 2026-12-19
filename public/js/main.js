@@ -1,6 +1,6 @@
 import { Entry } from './entry.js'
-import { load } from './art.js'
-import { stages } from './content.js'
+import { load, areaArt } from './art.js'
+import { stages, chapters } from './atlas.js'
 import { Renderer } from './renderer.js'
 import { HUD, $, put } from './hud.js'
 import { Panels } from './panels.js'
@@ -59,13 +59,36 @@ class Game {
     this.socket.send(JSON.stringify(msg))
   }
 
+  prefetch() {
+    const q = this.profile
+    const zone = chapters[q.cleared]?.zone
+    if (zone == null || zone === q.zone || this.prefetched === zone) return
+    this.prefetched = zone
+    for (const name of areaArt(stages[zone])) load(name).catch(() => {})
+  }
+
+  async travel(zone) {
+    const socket = this.socket
+    const request = this.travelRequest = {}
+    const hint = setTimeout(() => this.ui.toast('正在准备 ' + stages[zone].name + '…', 10), 300)
+    try {
+      await Promise.all(areaArt(stages[zone]).map(load))
+      if (this.ready && socket === this.socket && request === this.travelRequest) {
+        this.controls.stop()
+        this.send('travel', { zone })
+      }
+    } catch {
+      this.ui.toast('场景加载失败，请重试。')
+    } finally { clearTimeout(hint) }
+  }
+
   connect(credentials) {
     const url = new URL('/gateway', location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     const ws = new WebSocket(url)
     this.socket = ws
     ws.onopen = () => {
-      this.send('hello', { ...credentials, protocol: 3 })
+      this.send('hello', { ...credentials, protocol: 4 })
       credentials = null
     }
     ws.onmessage = event => {
@@ -153,7 +176,9 @@ class Game {
     this.send('ping', { t: performance.now() })
     this.renderer.recenter = true
     try {
-      const [assets] = await Promise.all([this.assets, load(stages[this.profile.zone].art), ...(this.profile.zone > 1 ? [load('stone'), load('mage')] : [])])
+      const stage = stages[this.profile.zone]
+      const needed = [...areaArt(stage), 'wildlife', 'abilities', 'supplies']
+      const [assets] = await Promise.all([this.assets, ...needed.map(load)])
       if (this.socket !== ws || ws.readyState !== WebSocket.OPEN) return
       if (!assets) return this.error('素材加载失败，请刷新页面重试。')
       this.ready = true
@@ -161,8 +186,8 @@ class Game {
       this.renderer.resize()
       $('#curtain').hidden = true
       $('#retry').hidden = true
-      for (const name of ['abilities', 'run', 'jump', 'strike', 'ranger-run', 'ranger-jump', 'ranger-strike', 'stone', 'conductor', 'mage',
-        ...stages.slice(1).map(s => s.art)]) load(name).catch(() => {})
+      for (const name of ['run','jump','strike','ranger-run','ranger-jump','ranger-strike']) load(name).catch(() => {})
+      this.prefetch()
     } catch { this.error('地图加载失败，请刷新重试。') }
   }
 
@@ -177,6 +202,7 @@ class Game {
         break
       case 'profile':
         this.profile = data.profile
+        this.prefetch()
         this.ui.profile(data.profile)
         if (this.lastZone !== data.profile.zone) {
           this.lastZone = data.profile.zone
@@ -184,12 +210,19 @@ class Game {
           this.panels.close()
           const stage = stages[this.lastZone]
           this.ui.toast('抵达 ' + stage.name, 10)
-          this.ui.log('主线', stage.chapter + ' · 击败' + stage.enemy)
+          this.ui.log('地图', stage.name + (stage.safe ? ' · 安全区，自动恢复' : ' · Lv.' + stage.min + (stage.max === stage.min ? '' : '–' + stage.max)))
         }
         if (['quest','bag','map'].includes(this.panels.name)) this.panels.render()
         break
       case 'renamed': local('name', data.name); this.panels.close(); this.ui.toast('名字已更新为 ' + data.name); break
       case 'frame': this.renderer.frame(data); break
+      case 'drops':
+        if (this.renderer.next?.zone === data.zone) this.renderer.drops = data.items
+        break
+      case 'picked':
+        this.renderer.collect(data.items)
+        this.ui.picked(data.items)
+        break
       case 'reward': this.ui.reward(data); break
       case 'chat':
         this.ui.log(data.name, data.text, 'talk')

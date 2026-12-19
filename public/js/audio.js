@@ -116,7 +116,7 @@ export class AudioEngine {
     if (sequence) sequence.forEach((args, i) => this.tone(this.sfx, t + i * 0.14, ...args))
     else {
       const notes = {
-        level: [72,76,79,84], success: [67,72,76,79,84,88,91],
+        pickup: [88,96], level: [72,76,79,84], success: [67,72,76,79,84,88,91],
         ui: [77], potion: [71,76], ether: [72,79], travel: [79,83,86,91],
       }[key]
       notes?.forEach((note, i) => this.tone(this.sfx, t + i * 0.077, note, key === 'ui' ? 0.13 : 0.56, 0.073))

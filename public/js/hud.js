@@ -1,4 +1,6 @@
-import { BOSS, MAX_LEVEL, items, qualityColors, questStatus, skills, skillsFor, stages, stats, xpToLevel } from './content.js'
+import { lootIcon } from './gear-panel.js'
+import { chapters, creature } from './atlas.js'
+import { BOSS, MAX_LEVEL, qualityColors, questStatus, skills, skillsFor, stages, stats, xpToLevel } from './content.js'
 import { icon } from './art.js'
 import { jobOf } from './jobs.js'
 
@@ -138,10 +140,10 @@ export class HUD {
     this.renderLog()
   }
 
-  toast(text, id = null) {
+  toast(text, id = null, sheet = 'icons') {
     const node = document.createElement('div')
     node.className = 'toast'
-    if (id !== null) node.innerHTML = icon(id)
+    if (id !== null) node.innerHTML = icon(id, sheet)
     node.append(document.createTextNode(text))
     const parent = $('#toasts')
     if (parent.childElementCount >= 3) parent.firstElementChild.remove()
@@ -151,23 +153,33 @@ export class HUD {
 
   reward(e) {
     const q = this.game.profile
-    const item = items[e.item]
-    const info = [e.xp ? '经验 +' + e.xp : '', '金币 +' + e.coins, item?.name].filter(Boolean).join('　')
-    this.log('获得', info, 'loot')
-    if (item) {
-      this.toast((e.equipped ? '已穿戴 ' : '获得 ') + item.name, item.icon)
-      $('#toasts').lastElementChild.style.color = qualityColors[item.tier]
-      $('#menus [data-panel="bag"]').classList.add('found')
-    }
+    if (e.xp) this.log('获得', '经验 +' + e.xp, 'loot')
     if (e.clear) {
       this.game.audio.play('success')
-      this.log('主线', stages[e.zone].chapter + '已完成！按 ' + this.game.controls.key('interact') + ' ' + (e.zone === BOSS ? '阅读结局' : '前往下一章。'))
+      this.log('主线', chapters[e.index].title + '已完成！按 ' + this.game.controls.key('interact') + ' ' + (e.zone === BOSS ? '阅读结局' : '前往下一章。'))
       if (e.zone === BOSS) {
         setTimeout(() => {
           if (this.game.profile === q || this.game.profile?.zone === BOSS) this.game.panels.open('quest')
         }, 1050)
       }
     } else if (e.levelUp) this.game.audio.play('level')
+  }
+
+  picked(items) {
+    const q = this.game.profile
+    const lines = []
+    for (const entry of items) {
+      const item = lootIcon(entry, q)
+      if (entry.kind === 'gear') {
+        const wearing = q.equipped.includes(item.id)
+        this.toast((wearing ? '已穿戴 ' : '拾取 ') + item.name, item.icon, item.sheet)
+        $('#toasts').lastElementChild.style.color = qualityColors[item.grade]
+        $('#menus [data-panel="bag"]').classList.add('found')
+      }
+      lines.push(item.name + (entry.kind === 'gear' ? '' : ' +' + entry.amount))
+    }
+    this.log('拾取', lines.join('　'), 'loot')
+    this.game.audio.play('pickup')
   }
 
   showKeys() {
@@ -193,9 +205,10 @@ export class HUD {
   }
 
   advanceText(q) {
-    if (q.cleared <= q.zone) return
-    const next = q.zone === BOSS ? '阅读结局' : '前往' + stages[q.zone + 1].name
-    put($('#advance'), next + '  [' + this.game.controls.key('interact') + ']')
+    const { done, finished, next, onSite } = questStatus(q)
+    const label = finished ? '阅读结局' : '前往' + stages[next].name
+    $('#advance').hidden = (onSite && !done) || (finished && q.zone !== BOSS)
+    put($('#advance'), label + '  [' + this.game.controls.key('interact') + ']')
   }
 
   profile(q) {
@@ -207,10 +220,9 @@ export class HUD {
       this.showKeys()
     }
     this.attributes = stats(q)
-    this.game.audio.zone = q.zone
+    this.game.audio.zone = stages[q.zone].theme
     const stage = stages[q.zone]
-    const { done, progress } = questStatus(q)
-    const final = q.zone === BOSS
+    const { done, progress, chapter, onSite, finished, next } = questStatus(q)
     put($('#zone-name'), stage.name)
     $('.mini').style.setProperty('--image', 'url(/art/' + stage.art + '.webp)')
     put($('#coins'), q.coins.toLocaleString())
@@ -223,16 +235,18 @@ export class HUD {
     const pct = maxed ? 100 : q.exp / xp * 100
     $('#exp i').style.width = pct + '%'
     put($('#exp strong'), maxed ? 'EXP  MAX' : 'EXP　' + q.exp + ' / ' + xp + '　(' + pct.toFixed(1) + '%)')
-    put($('#chapter'), stage.chapter)
+    put($('#chapter'), chapter.title)
     put($('#track-tag'), done ? '完成' : '主线')
     $('#tracker').classList.toggle('done', done)
-    put($('#target'), done ? (final ? '风铃再次响起' : '前往' + stages[q.zone + 1].name) : '击败 ' + stage.enemy)
-    put($('#count'), done ? (final ? '看结局' : '已解锁') : progress + ' / ' + stage.count)
-    $('.track-progress i').style.width = (progress / stage.count * 100) + '%'
-    $('#tip').hidden = done || q.zone !== 0
-    $('#advance').hidden = !done
+    put($('#target'), finished ? '风铃再次响起' : done || !onSite ? '前往' + stages[next].name : '击败 ' + chapter.target)
+    put($('#count'), done ? (finished ? '看结局' : '已解锁') : progress + ' / ' + chapter.count)
+    $('.track-progress i').style.width = (progress / chapter.count * 100) + '%'
+    $('#tip').hidden = done || q.zone !== 0 || !onSite
     this.advanceText(q)
-    $('#boss').hidden = !final
+    $('#boss').hidden = !stage.boss
+    if (stage.boss) put($('#boss b'), 'Lv.' + stage.boss.level + ' ' + stage.boss.name)
+    put($('#zone-status'), stage.safe ? '安全区' : 'Lv.' + stage.min + (stage.min === stage.max ? '' : '–' + stage.max))
+    $('#zone-status').classList.toggle('safe', !!stage.safe)
     for (const field of this.fields) {
       if (['potion', 'ether'].includes(field.key)) put(field.count, q[field.key])
     }
@@ -251,9 +265,10 @@ export class HUD {
       const left = frame.ready[key] - time
       put(cd, left > 0 ? left.toFixed(1) : '')
     }
-    if (frame.zone === BOSS) {
-      const boss = frame.mobs[0]
-      const f = boss.hp / stages[BOSS].hp
+    const area = stages[frame.zone]
+    if (area.boss) {
+      const boss = frame.mobs.at(-1)
+      const f = boss.hp / creature(area, boss.id).maxHp
       const pct = (f * 100).toFixed(1) + '%'
       put($('#boss-pct'), pct)
       $('#boss .meter i').style.width = pct

@@ -1,12 +1,15 @@
 import { BOSS, GROUND, STEP, stages, skillsFor, clamp } from '../public/js/content.js'
 import { approach, dash, jump, move, neutral, place } from '../public/js/movement.js'
+import { Loot } from './loot.js'
+import { creature } from '../public/js/atlas.js'
 import { reward } from './progression.js'
 
 function spawn(stage, id) {
-  const [home, ledge] = stage.nests[id]
+  const info = creature(stage, id)
+  const [home, ledge] = info.boss ? [stage.zone === BOSS ? 940 : 1250] : stage.nests[id]
   const y = ledge === undefined ? GROUND : stage.ledges[ledge][1]
   return {
-    id, home, x: home, y, hp: stage.hp, dir: -1, contributors: new Set(),
+    ...info, id, home, x: home, y, hp: info.maxHp, dir: -1, contributors: new Set(),
     hitUntil: 0, respawn: 0, cast: null, nextCast: 0, cycle: 0,
   }
 }
@@ -18,7 +21,12 @@ export class Area {
     this.stage = stages[zone]
     this.isBoss = zone === BOSS
     this.players = new Set()
-    this.mobs = this.stage.nests.map((_, index) => spawn(this.stage, index))
+    this.loot = new Loot(this)
+    this.mobs = this.spawnAll()
+  }
+
+  spawnAll() {
+    return Array.from({ length: this.stage.nests.length + Number(!!this.stage.boss) }, (_, i) => spawn(this.stage, i))
   }
 
   get now() { return this.world.time }
@@ -28,6 +36,8 @@ export class Area {
     p.invulnerable = this.now + 2
     this.players.add(p)
     p.area = this
+    p.guardUntil = 0
+    p.lootChanged = true
     if (this.players.size > 1) {
       // Stagger couriers at the post office, including simultaneous logins.
       p.x -= 58 * ((this.players.size - 1) % 3)
@@ -37,7 +47,7 @@ export class Area {
   leave(p) {
     this.players.delete(p)
     for (const mob of this.mobs) mob.contributors.delete(p.id)
-    if (!this.players.size) this.mobs = this.stage.nests.map((_, i) => spawn(this.stage, i))
+    if (!this.players.size) this.mobs = this.spawnAll()
   }
 
   emit(data) {
@@ -52,14 +62,15 @@ export class Area {
     mob.hitUntil = this.now + 0.16
     this.emit({ type: 'hit', id: mob.id, by: p.id, x: mob.x, y: mob.y, damage, critical, kill: !mob.hp })
     if (mob.hp) return
-    mob.respawn = this.now + (this.isBoss ? 12 : 5)
+    mob.respawn = this.now + (mob.boss ? 12 : 5)
     mob.cast = null
     for (const ally of this.players) {
       // Everyone who struck the boss gets full credit. Nearby players who are
       // actually fighting can share a normal kill without competing for last hits.
-      const assist = !this.isBoss && Math.abs(ally.x - mob.x) <= 470 && this.now - ally.lastAttack < 3
+      const assist = !mob.boss && Math.abs(ally.x - mob.x) <= 470 && this.now - ally.lastAttack < 3
       if (!mob.contributors.has(ally.id) && !assist) continue
-      const result = reward(ally)
+      const result = reward(ally, mob)
+      this.loot.drop(ally, mob)
       this.world.changed(ally, result.clear || result.levelUp)
       ally.send(result)
       if (result.levelUp) this.emit({ type: 'level', id: ally.id, level: ally.profile.level })
@@ -92,6 +103,7 @@ export class Area {
 
   act(p, key, quiet = false) {
     if (p.dead) return
+    if (this.stage.safe && !['jump','dash','guard','heal','potion','ether'].includes(key)) return
     if (key === 'jump') {
       if (jump(p, p.input.climb === 1)) this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y })
       return
@@ -138,14 +150,14 @@ export class Area {
     p.ready[key] = this.now + skill.cd
     this.emit({ type: 'act', id: p.id, key, x: p.x, y: p.y, dir: p.dir, combo: p.combo, auto: quiet })
     if (!skill.reach) return
-    const crit = key === 'slash' && (p.combo === 3 || Math.random() * 100 < p.stats.crit)
+    const crit = key === 'slash' && (p.combo === 3 || this.world.random() * 100 < p.stats.crit)
     const reach = key === 'slash' ? p.stats.reach : skill.reach
-    const halfWidth = this.isBoss ? 92 : 24
     for (const mob of this.mobs) {
       if (!mob.hp) continue
+      const halfWidth = mob.boss ? 92 : 24
       const dx = (mob.x - p.x) * p.dir
       if (Math.abs(dx) > reach + halfWidth || (!skill.radial && dx < -halfWidth)) continue
-      if (Math.abs(mob.y - p.y) > skill.height + (this.isBoss ? 180 : 0)) continue
+      if (Math.abs(mob.y - p.y) > skill.height + (mob.boss ? 180 : 0)) continue
       this.hit(p, mob, Math.round(p.stats.attack * skill.factor * (crit ? 2 : 1)), crit)
     }
   }
@@ -162,31 +174,36 @@ export class Area {
     if (p.input.held) this.act(p, 'slash', true)
     if (p.actionUntil < this.now) p.action = null
     p.mp = Math.min(p.stats.mana, p.mp + 8 * STEP)
+    if (this.stage.safe) {
+      p.hp = Math.min(p.stats.health, p.hp + p.stats.health * 0.28 * STEP)
+      p.mp = Math.min(p.stats.mana, p.mp + p.stats.mana * 0.28 * STEP)
+    }
     if (this.now - p.lastHurt > 4) p.hp = Math.min(p.stats.health, p.hp + 10 * STEP)
   }
 
   tickBoss(boss) {
-    const targets = [...this.players].filter(p => !p.dead && (boss.contributors.has(p.id) || p.x > 540))
+    const targets = [...this.players].filter(p => !p.dead && (boss.contributors.has(p.id) || Math.abs(p.x - boss.x) < 450))
     if (!targets.length) {
       boss.cast = null
       boss.nextCast = this.now + 1
       return
     }
-    const rage = boss.hp <= this.stage.hp * 0.5
+    const rage = boss.hp <= boss.maxHp * 0.5
     if (boss.cast) {
       if (this.now < boss.cast.at) return
       const { kind, centers, radius } = boss.cast
       this.emit({ type: 'spell', ...boss.cast })
       for (const p of this.players) {
         const hit = kind === 'wave' ? p.y > GROUND - 85 : centers.some(x => Math.abs(p.x - x) < radius)
-        if (hit) this.hurt(p, this.stage.power + (rage ? 26 : 0))
+        if (hit && (this.isBoss || Math.abs(p.x - boss.x) < 820)) this.hurt(p, boss.power + (rage ? 26 : 0))
       }
       boss.cast = null
       boss.nextCast = this.now + (rage ? 1 : 1.7)
     } else if (this.now >= boss.nextCast) {
       const target = targets[boss.cycle % targets.length]
       boss.dir = target.x < boss.x ? -1 : 1
-      const kind = ['bolt', 'wave', 'chord'][boss.cycle++ % 3]
+      const { patterns } = this.stage.boss
+      const kind = patterns[boss.cycle++ % patterns.length]
       const centers = kind === 'bolt' ? [target.x] : kind === 'wave' ? [] :
         [target.x - 340, target.x, target.x + 340].map(x => clamp(x, 0, this.stage.width))
       const duration = rage ? 1.05 : 1.4
@@ -202,16 +219,17 @@ export class Area {
         if (mob.respawn <= this.now) this.mobs[mob.id] = spawn(this.stage, mob.id)
         continue
       }
-      if (this.isBoss) { this.tickBoss(mob); continue }
+      if (mob.boss) { this.tickBoss(mob); continue }
       if (mob.hitUntil < this.now) {
         const radius = mob.y === GROUND ? 72 : 48
         mob.x += mob.dir * STEP * (25 + (mob.id % 4) * 5)
         if (Math.abs(mob.x - mob.home) >= radius) mob.dir = Math.sign(mob.home - mob.x)
       }
       for (const p of this.players) {
-        if (Math.abs(p.x - mob.x) < 43 && Math.abs(p.y - mob.y) < 53) this.hurt(p, this.stage.power)
+        if (Math.abs(p.x - mob.x) < 43 && Math.abs(p.y - mob.y) < 53) this.hurt(p, mob.power)
       }
     }
+    for (const p of this.players) this.loot.tick(p)
   }
 
   snapshot() {
@@ -224,7 +242,7 @@ export class Area {
         action: p.action, combo: p.combo, dash: p.dash > 0, guarded: p.guardUntil > this.now, dead: p.dead,
       })),
       mobs: this.mobs.map(m => ({
-        id: m.id, x: Math.round(m.x), y: m.y, hp: m.hp, dir: m.dir, hit: m.hitUntil > this.now,
+        id: m.id, boss: m.boss, x: Math.round(m.x), y: m.y, hp: m.hp, dir: m.dir, hit: m.hitUntil > this.now,
         cast: m.cast, respawn: m.respawn,
       })),
     }

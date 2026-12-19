@@ -3,7 +3,8 @@ import { stages, stats, STEP, WORLD, BOSS } from '../public/js/content.js'
 import { control, destination, motionState } from '../public/js/movement.js'
 import { Saves } from './saves.js'
 import { Area } from './area.js'
-import { createProfile, equip } from './progression.js'
+import { route } from '../public/js/atlas.js'
+import { upgrade, createProfile, equip, optimize, sell, refresh } from './progression.js'
 import { jobs } from '../public/js/jobs.js'
 import { validName } from './accounts.js'
 import { validBindings } from '../public/js/keymap.js'
@@ -13,6 +14,7 @@ const clean = s => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p
 export class World {
   constructor(saves = new Saves()) {
     this.name = WORLD
+    this.random = Math.random
     this.saves = saves
     this.peers = new Map()
     this.time = 0
@@ -23,7 +25,7 @@ export class World {
   get size() { return this.peers.size }
 
   async authenticate(msg, address) {
-    if (msg.protocol !== 3) return { error: '游戏已更新，请刷新后登录。' }
+    if (msg.protocol !== 4) return { error: '游戏已更新，请刷新后登录。' }
     if (msg.mode === 'register' && (!Number.isInteger(msg.job) || !jobs[msg.job])) return { error: '请选择职业。' }
     return this.saves.accounts.open(msg, address, (name, legacy) => {
       const profile = legacy ?? createProfile(name)
@@ -39,6 +41,7 @@ export class World {
       other.replace()
     }
     const profile = save.profile
+    if (upgrade(profile)) this.saves.touch()
     const attributes = stats(profile)
     const p = {
       id: randomUUID().slice(0, 10), key: save.key, profile, stats: attributes, send, replace,
@@ -74,7 +77,7 @@ export class World {
     this.broadcast({
       type: 'roster',
       online: [...this.peers.values()].map(({ id, profile }) => ({
-        id, name: profile.name, zone: profile.zone, level: profile.level,
+        id, name: profile.name, zone: profile.zone, level: profile.level, job: profile.job,
       })),
     })
   }
@@ -87,10 +90,14 @@ export class World {
 
   travel(p, zone) {
     if (!Number.isInteger(zone) || zone < 0 || zone > BOSS || p.dead) return
-    if (zone > p.profile.cleared) return p.notice('完成前一章主线后开启。')
+    const path = route(p.profile, zone)
+    if (!path.length) return p.notice('击败极夜龙皇后，无声王座才会开启。')
+    if (path.length > 2) return p.notice('请先前往' + stages[path[1]].name + '。')
     if (zone === p.profile.zone) return
     p.area.leave(p)
     p.profile.zone = zone
+    p.profile.completedHere = false
+    if (!p.profile.visited.includes(zone)) p.profile.visited.push(zone)
     p.ackTick = this.ticks
     this.areas[zone].enter(p)
     this.changed(p, true)
@@ -155,9 +162,15 @@ export class World {
         break
       case 'autoEquip':
         q.autoEquip = !!message.on
-        if (q.autoEquip) for (const id of q.inventory) {
-          if (q.equipped[id % 4] < id) equip(p, id)
-        }
+        if (q.autoEquip) { optimize(q); refresh(p) }
+        this.changed(p)
+        break
+      case 'sell':
+        if (sell(p, message.id)) this.changed(p)
+        break
+      case 'sortGear':
+        optimize(q)
+        refresh(p)
         this.changed(p)
         break
       case 'buy':
@@ -179,6 +192,7 @@ export class World {
   tick() {
     this.time = ++this.ticks * STEP
     for (const area of this.areas) {
+      if (this.ticks % 60 === 0) area.loot.sweep()
       if (!area.players.size) continue
       area.tick()
       if (this.ticks % 3 === 0) {

@@ -2,63 +2,14 @@ import { defaultKeys, labels } from './keymap.js'
 import { $, $$ } from './hud.js'
 import { icon } from './art.js'
 import { jobOf } from './jobs.js'
-import { BOSS, stages, items, grades, qualityColors, slotNames, skills, skillsFor, stats, questStatus } from './content.js'
+import { GROUND, stages, skillsFor, stats, questStatus } from './content.js'
+import { route } from './atlas.js'
+import { attributes, bag, setOverview } from './gear-panel.js'
+import { quest, worldMap } from './map-panel.js'
 
 const titles = {
   quest: '主线任务', map: '世界地图', bag: '我的背包', profile: '角色资料', settings: '游戏设置', keys: '自定义键位',
   help: '操作指南', online: '冒险伙伴', dead: '暂时倒下了',
-}
-
-function attributes(q) {
-  const s = stats(q)
-  return '<div class="attributes"><span>攻击 <b>' + s.attack + '</b></span><span>生命 <b>' + s.health +
-    '</b></span><span>魔法 <b>' + s.mana + '</b></span><span>速度 <b>' + s.speed + '</b></span></div>'
-}
-
-function quest(q) {
-  const stage = stages[q.zone]
-  const { done, progress } = questStatus(q)
-  const final = q.zone === BOSS
-  const ending = final && done
-  const action = !done ? '继续冒险' : final ? '回到风铃草原' : '前往' + stages[q.zone + 1].name
-  return '<div class="chapter-art" style="background-image:url(/art/' + stage.art + '.webp)"><span>' +
-    (ending ? '主线通关' : '第 ' + (q.zone + 1) + ' 章　·　' + stage.name) + '</span><h2>' +
-    (ending ? '明天见，冒险家！' : stage.chapter) + '</h2></div>' +
-    '<section class="dialogue">' + icon(stage.guide, 'creatures') + '<div><b>' + stage.npc + '</b><p>' +
-    (done ? stage.after : stage.story) + '</p></div></section>' +
-    '<div class="row objective"><strong>' + (done ? '✓ 已完成' : '当前目标') + '</strong> 击败' + stage.enemy +
-    ' <b>' + progress + ' / ' + stage.count + '</b></div><div class="actions"><button data-panel="map" class="soft">世界地图</button>' +
-    '<button class="gold" data-action="continue">' + action + '</button></div>'
-}
-
-function map(q) {
-  return '<div class="area-list">' + stages.map((s, i) => {
-    const here = i === q.zone
-    const locked = i > q.cleared
-    const status = here ? '当前位置' : locked ? '未解锁' : '前往 ›'
-    return '<button data-zone="' + i + '" class="area-row ' + (here ? 'here' : '') + '" ' +
-      (locked ? 'disabled' : '') + '><i style="background-image:url(/art/' + s.art + '.webp)"></i>' +
-      '<span><strong>' + s.name + '</strong><small>' + (i < q.cleared ? '✓ ' : '') + s.chapter + '</small></span><b>' + status + '</b></button>'
-  }).join('') + '</div><p class="muted">完成当前主线后开放下一张地图，可随时返回已解锁区域。</p>'
-}
-
-function itemRow(q, id) {
-  const item = items[id]
-  const wearing = q.equipped.includes(id)
-  const values = [['攻击',item.attack],['生命',item.health],['速度',item.speed]].filter(([, n]) => n > 0)
-  return '<button class="gear ' + (wearing ? 'equipped' : '') + '" style="--tint:' + qualityColors[item.tier] +
-    '" data-item="' + id + '" title="' + grades[item.tier] + ' · ' + slotNames[item.slot] + '">' + icon(item.icon) +
-    '<span><b>' + item.name + '</b><small>' + values.map(([label,n]) => label + '+' + n).join(' ') + '</small></span>' +
-    '<strong>' + (wearing ? '已装备' : '穿戴') + '</strong></button>'
-}
-
-function bag(q) {
-  return attributes(q) + '<div class="row bag-heading"><h2>装备</h2><label><input id="auto-equip" type="checkbox" ' +
-    (q.autoEquip ? 'checked' : '') + '> 自动穿戴更好的装备</label></div><div class="inventory">' +
-    [...q.inventory].reverse().map(id => itemRow(q, id)).join('') +
-    '</div><div class="row bag-heading"><h2>补给</h2><span>' + icon(6) + ' ' + q.coins + '</span></div><div class="inventory">' +
-    ['potion', 'ether'].map(key => '<button class="gear" data-buy="' + key + '">' + icon(skills[key].icon) + '<span><b>' +
-      skills[key].label + ' × 5</b><small>持有 ' + q[key] + ' 瓶</small></span><strong>50 金币</strong></button>').join('') + '</div>'
 }
 
 function profile(q) {
@@ -68,7 +19,7 @@ function profile(q) {
   return '<div class="row identity"><span class="portrait"><i></i><b>Lv. ' + q.level + '</b></span><div><h2>' +
     q.name + '</h2><p class="muted">' + jobOf(q).name + ' · 童年世界 · ' + stages[q.zone].name + '</p></div></div>' + attributes(q) +
     '<div class="details">' + detail.map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join('') + '</div>' +
-    '<form id="rename"><label for="new-name">冒险家名字</label><div class="row"><input id="new-name" maxlength="10" autocomplete="off" value="' +
+    setOverview(q) + '<form id="rename"><label for="new-name">冒险家名字</label><div class="row"><input id="new-name" maxlength="10" autocomplete="off" value="' +
     q.name + '"><button class="gold">保存</button></div></form><p class="muted">改名后请用新名字登录。进度自动保存在童年世界。</p>' +
     '<div class="actions"><button class="soft" data-action="logout">退出登录</button></div>'
 }
@@ -118,7 +69,7 @@ function online(game) {
     game.online.map(p => '<div class="row companion">' + icon(7, 'creatures') + '<span><b>' + p.name +
     (p.id === game.id ? '（我）' : '') + '</b><small>Lv. ' + p.level + '　' + stages[p.zone].name + '</small></span>' +
     (p.zone === q.zone ? '<strong>同地图</strong>' : '<button class="soft" data-zone="' + p.zone + '" ' +
-    (p.zone > q.cleared ? 'disabled>未解锁' : '>前往') + '</button>') + '</div>').join('')
+    (route(q,p.zone).length !== 2 ? 'disabled>路途较远' : '>前往') + '</button>') + '</div>').join('')
 }
 
 export class Panels {
@@ -135,6 +86,18 @@ export class Panels {
         this.render()
       } else if (action === 'default') game.controls.rebind()
       else if (panel) this.open(panel)
+      else if (btn.dataset.focus !== undefined) {
+        this.mapFocus = Number(btn.dataset.focus)
+        this.render()
+      } else if (btn.dataset.tab) {
+        this.bagTab = btn.dataset.tab
+        this.render()
+      } else if (btn.dataset.gear !== undefined) {
+        this.gearId = Number(btn.dataset.gear)
+        this.render()
+      } else if (btn.dataset.sell !== undefined) game.send('sell', { id: Number(btn.dataset.sell) })
+      else if (btn.dataset.use) game.send('act', { key: btn.dataset.use })
+      else if (action === 'sortGear') game.send('sortGear')
       else if (zone !== undefined) this.travel(Number(zone))
       else if (action === 'continue') this.proceed()
       else if (action === 'revive') game.send('revive')
@@ -155,6 +118,11 @@ export class Panels {
     this.name = name
     $('#tooltip').hidden = true
     $('#shade').hidden = false
+    if (name === 'map') this.mapFocus = this.game.profile.zone
+    if (name === 'bag') {
+      this.bagTab = 'gear'
+      this.gearId = null
+    }
     if (name === 'bag') $('#menus [data-panel="bag"]').classList.remove('found')
     this.render()
     $('#panel-body').scrollTop = 0
@@ -170,30 +138,47 @@ export class Panels {
 
   travel(zone) {
     this.close()
-    this.game.send('travel', { zone })
+    this.game.travel(zone)
   }
 
   interact() {
     if (this.name === 'quest') this.proceed()
-    else if (!this.name) this.open('quest')
+    else if (!this.name) {
+      const stage = stages[this.game.profile.zone]
+      const me = this.game.renderer.displayed
+      const near = (x,y) => me && Math.abs(x-me.x) < 60 && Math.abs(y-me.y) < 74
+      const gate = stage.portals.find(g => near(g.x,g.y))
+      if (gate) this.travel(gate.target)
+      else if (stage.safe && near(929,GROUND)) this.shop()
+      else this.open('quest')
+    }
+  }
+
+  shop() {
+    this.open('bag')
+    this.bagTab = 'supplies'
+    this.render()
   }
 
   proceed() {
     const q = this.game.profile
-    if (q.cleared > q.zone) this.travel(q.zone < BOSS ? q.zone + 1 : 0)
+    const { done, next, onSite } = questStatus(q)
+    if ((done || !onSite) && q.zone !== next) this.travel(next)
     else this.close()
   }
 
   render() {
     const { profile: q, settings: prefs } = this.game
     const views = {
-      quest: () => quest(q), map: () => map(q), profile: () => profile(q), settings: () => settings(prefs),
-      bag: () => bag(q), online: () => online(this.game), help: () => help(this.game), keys: () => keyConfig(this.game),
+      quest: () => quest(q), map: () => worldMap(q, this.mapFocus, this.game.online), profile: () => profile(q), settings: () => settings(prefs),
+      bag: () => bag(q, this), online: () => online(this.game), help: () => help(this.game), keys: () => keyConfig(this.game),
       dead: () => '<p class="hint">进度不会丢失，<span id="dead-count">3</span> 秒后自动复活。</p><button class="gold" data-action="revive">立即复活</button>',
     }
     $('#panel-title').textContent = titles[this.name]
     $('#modal').dataset.name = this.name
+    const scroll = $('.equipment-items')?.scrollTop
     $('#panel-body').innerHTML = views[this.name]()
+    if (scroll && $('.equipment-items')) $('.equipment-items').scrollTop = scroll
     if ($('#rename')) $('#rename').onsubmit = e => {
       e.preventDefault()
       this.game.send('rename', { name: $('#new-name').value })

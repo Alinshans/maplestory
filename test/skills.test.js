@@ -19,7 +19,7 @@ test('defaults, swapping, reserved and duplicate bindings', () => {
 })
 
 function join(world, id, job) {
-  return world.join({ key: id, profile: { ...createProfile(id), job } }, () => {}, () => {})
+  return world.join({ key: id, profile: { ...createProfile(id), zone: 0, job } }, () => {}, () => {})
 }
 
 test('all five classes have distinct basic ranges and Q attacks, guard and heal work on the server', () => {
@@ -45,7 +45,7 @@ test('all five classes have distinct basic ranges and Q attacks, guard and heal 
     assert.equal(p.guardUntil, 2)
     act('special')
     assert.ok(p.ready.special > 0)
-    assert.ok(p.area.mobs[0].hp < p.area.stage.hp)
+    assert.ok(p.area.mobs[0].hp < p.area.mobs[0].maxHp)
     act('nova')
     assert.ok(p.ready.nova > 0)
   }
